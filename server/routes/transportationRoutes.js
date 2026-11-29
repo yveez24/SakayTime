@@ -5,6 +5,8 @@ const {
     getSchedules,
     getScheduleById,
     createSchedule,
+    updateSchedule,
+    deactivateSchedule,
     getTowns,
     getTerminals,
     getRoutes,
@@ -44,6 +46,21 @@ router.post(
     authMiddleware,
     authorizeRoles('admin'),
     createSchedule
+);
+
+// Admin: Update an existing schedule
+router.put(
+    '/schedules/:id',
+    authMiddleware,
+    authorizeRoles('admin'),
+    updateSchedule
+);
+// Admin: Deactivate an existing schedule
+router.delete(
+    '/schedules/:id',
+    authMiddleware,
+    authorizeRoles('admin'),
+    deactivateSchedule
 );
 
 // Admin: Create a new vehicle
