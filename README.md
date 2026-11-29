@@ -22,7 +22,6 @@ SakayTime is a frontend transportation information system for routes, schedules,
 - `src/index.css` - Consolidated application styles
 - `src/components/auth/` - Authentication dialog components
 - `public/` - Static frontend assets
-- `dist/` - Production frontend build output
 
 ## Installation
 
