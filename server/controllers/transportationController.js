@@ -21,6 +21,7 @@ const getSchedules = (req, res, next) => {
         FROM schedules s
         JOIN routes r ON s.route_id = r.id
         JOIN vehicles v ON s.vehicle_id = v.id
+        WHERE s.status != 'inactive'
         ORDER BY s.departure_time
     `;
 
@@ -77,7 +78,7 @@ const getScheduleById = (req, res, next) => {
         FROM schedules s
         JOIN routes r ON s.route_id = r.id
         JOIN vehicles v ON s.vehicle_id = v.id
-        WHERE s.id = ?
+        WHERE s.id = ? AND s.status != 'inactive'
     `;
 
     db.get(query, [scheduleId], (err, schedule) => {
@@ -312,6 +313,96 @@ const createSchedule = (req, res, next) => {
 };
 
 
+// Update an existing schedule (Admin only)
+const updateSchedule = (req, res, next) => {
+    const scheduleId = Number(req.params.id);
+    const { route_id, vehicle_id, departure_time, arrival_time, operating_days } = req.body;
+    const routeId = Number(route_id);
+    const vehicleId = Number(vehicle_id);
+    const validDays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+    const timePattern = /^([01]\d|2[0-3]):[0-5]\d$/;
+    if (!Number.isInteger(scheduleId) || scheduleId <= 0) return errorResponse(res, 'Invalid schedule ID.', 400);
+    if (!Number.isInteger(routeId) || routeId <= 0) return errorResponse(res, 'A valid route ID is required.', 400);
+    if (!Number.isInteger(vehicleId) || vehicleId <= 0) return errorResponse(res, 'A valid vehicle ID is required.', 400);
+    if (typeof departure_time !== 'string' || !timePattern.test(departure_time)) return errorResponse(res, 'A valid departure time in HH:MM format is required.', 400);
+    if (arrival_time != null && arrival_time !== '' && (typeof arrival_time !== 'string' || !timePattern.test(arrival_time))) return errorResponse(res, 'Arrival time must use HH:MM format.', 400);
+    if (!Array.isArray(operating_days) || operating_days.length === 0 ||
+        operating_days.some(day => !validDays.includes(day)) ||
+        new Set(operating_days).size !== operating_days.length) {
+        return errorResponse(res, 'Operating days must contain valid weekdays without duplicates.', 400);
+    }
+    db.get("SELECT id FROM schedules WHERE id = ? AND status != 'inactive'", [scheduleId], (findError, existing) => {
+        if (findError) return next(findError);
+        if (!existing) return errorResponse(res, 'Schedule not found.', 404);
+        db.get("SELECT id FROM routes WHERE id = ? AND status = 'active'", [routeId], (routeError, route) => {
+            if (routeError) return next(routeError);
+            if (!route) return errorResponse(res, 'Route not found or inactive.', 400);
+            db.get("SELECT id FROM vehicles WHERE id = ? AND status = 'active'", [vehicleId], (vehicleError, vehicle) => {
+                if (vehicleError) return next(vehicleError);
+                if (!vehicle) return errorResponse(res, 'Vehicle not found or inactive.', 400);
+                db.run('BEGIN IMMEDIATE TRANSACTION', beginError => {
+                    if (beginError) return next(beginError);
+                    const rollback = error => db.run('ROLLBACK', () => next(error));
+                    db.run(
+                        'UPDATE schedules SET route_id = ?, vehicle_id = ?, departure_time = ?, arrival_time = ? WHERE id = ?',
+                        [routeId, vehicleId, departure_time, arrival_time || null, scheduleId],
+                        updateError => {
+                            if (updateError) return rollback(updateError);
+                            db.run('DELETE FROM schedule_days WHERE schedule_id = ?', [scheduleId], deleteError => {
+                                if (deleteError) return rollback(deleteError);
+                                let index = 0;
+                                const insertNextDay = () => {
+                                    if (index >= operating_days.length) {
+                                        return db.run('COMMIT', commitError => {
+                                            if (commitError) return rollback(commitError);
+                                            return successResponse(res, 'Schedule updated successfully.', {
+                                                id: scheduleId,
+                                                route_id: routeId,
+                                                vehicle_id: vehicleId,
+                                                departure_time,
+                                                arrival_time: arrival_time || null,
+                                                operating_days
+                                            });
+                                        });
+                                    }
+                                    const day = operating_days[index++];
+                                    db.run(
+                                        'INSERT INTO schedule_days (schedule_id, day_of_week) VALUES (?, ?)',
+                                        [scheduleId, day],
+                                        dayError => {
+                                            if (dayError) return rollback(dayError);
+                                            insertNextDay();
+                                        }
+                                    );
+                                };
+                                insertNextDay();
+                            });
+                        }
+                    );
+                });
+            });
+        });
+    });
+};
+// Deactivate an existing schedule (Admin only)
+const deactivateSchedule = (req, res, next) => {
+    const scheduleId = Number(req.params.id);
+    if (!Number.isInteger(scheduleId) || scheduleId <= 0) {
+        return errorResponse(res, 'Invalid schedule ID.', 400);
+    }
+    db.run(
+        "UPDATE schedules SET status = 'inactive' WHERE id = ? AND status != 'inactive'",
+        [scheduleId],
+        function (err) {
+            if (err) return next(err);
+            if (this.changes === 0) return errorResponse(res, 'Schedule not found or already inactive.', 404);
+            return successResponse(res, 'Schedule deactivated successfully.', {
+                id: scheduleId,
+                status: 'inactive'
+            });
+        }
+    );
+};
 // Get all towns
 const getTowns = (req, res, next) => {
     db.all(
@@ -1625,6 +1716,8 @@ module.exports = {
     getSchedules,
     getScheduleById,
     createSchedule,
+    updateSchedule,
+    deactivateSchedule,
     getTowns,
     getTerminals,
     getRoutes,
