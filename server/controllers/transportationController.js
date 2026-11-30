@@ -1,4 +1,4 @@
-
+﻿
 const db = require('../config/database');
 const { successResponse, errorResponse } = require('../utils/response');
 
@@ -201,8 +201,8 @@ const createSchedule = (req, res, next) => {
             }
 
             db.get(
-                `SELECT id FROM vehicles WHERE id = ? AND status = 'active'`,
-                [vehicleId],
+                `SELECT id FROM vehicles WHERE id = ? AND status = 'active' AND EXISTS (SELECT 1 FROM route_options WHERE route_id = ? AND transport_type = vehicles.vehicle_type AND status = 'active')`,
+                [vehicleId, routeId],
                 (vehicleError, vehicle) => {
                     if (vehicleError) return next(vehicleError);
 
@@ -337,7 +337,7 @@ const updateSchedule = (req, res, next) => {
         db.get("SELECT id FROM routes WHERE id = ? AND status = 'active'", [routeId], (routeError, route) => {
             if (routeError) return next(routeError);
             if (!route) return errorResponse(res, 'Route not found or inactive.', 400);
-            db.get("SELECT id FROM vehicles WHERE id = ? AND status = 'active'", [vehicleId], (vehicleError, vehicle) => {
+            db.get("SELECT id FROM vehicles WHERE id = ? AND status = 'active' AND EXISTS (SELECT 1 FROM route_options WHERE route_id = ? AND transport_type = vehicles.vehicle_type AND status = 'active')", [vehicleId, routeId], (vehicleError, vehicle) => {
                 if (vehicleError) return next(vehicleError);
                 if (!vehicle) return errorResponse(res, 'Vehicle not found or inactive.', 400);
                 db.run('BEGIN IMMEDIATE TRANSACTION', beginError => {
@@ -447,7 +447,16 @@ const getTerminals = (req, res, next) => {
 };
 
 // Get all active routes
-const getRoutes = (req, res, next) => {
+const loadActiveRouteOptions = (routeId, callback) => {
+    db.all(
+        `SELECT id, transport_type, estimated_duration
+         FROM route_options
+         WHERE route_id = ? AND status = 'active'
+         ORDER BY transport_type`,
+        [routeId],
+        callback
+    );
+};const getRoutes = (req, res, next) => {
     const query = `
         SELECT
             r.id,
@@ -470,11 +479,20 @@ const getRoutes = (req, res, next) => {
     db.all(query, [], (err, rows) => {
         if (err) return next(err);
 
-        return successResponse(
-            res,
-            'Routes retrieved successfully.',
-            rows
-        );
+        let index = 0;
+        const routesWithOptions = [];
+        const loadNextRoute = () => {
+            if (index >= rows.length) {
+                return successResponse(res, 'Routes retrieved successfully.', routesWithOptions);
+            }
+            const route = rows[index++];
+            loadActiveRouteOptions(route.id, (optionsError, options) => {
+                if (optionsError) return next(optionsError);
+                routesWithOptions.push({ ...route, options });
+                loadNextRoute();
+            });
+        };
+        loadNextRoute();
     });
 };
 
@@ -530,14 +548,14 @@ const getRouteById = (req, res, next) => {
         db.all(stopsQuery, [routeId], (stopsError, stops) => {
             if (stopsError) return next(stopsError);
 
-            return successResponse(
-                res,
-                'Route details retrieved successfully.',
-                {
-                    ...route,
-                    stops
-                }
-            );
+            loadActiveRouteOptions(routeId, (optionsError, options) => {
+                if (optionsError) return next(optionsError);
+                return successResponse(
+                    res,
+                    'Route details retrieved successfully.',
+                    { ...route, options, stops }
+                );
+            });
         });
     });
 };
@@ -1736,3 +1754,6 @@ module.exports = {
     updateVehicle,
     deactivateVehicle,
 };
+
+
+
