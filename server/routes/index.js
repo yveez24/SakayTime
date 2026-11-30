@@ -2,7 +2,7 @@
 const express = require('express');
 const authRoutes = require('./authRoutes');
 const transportationRoutes = require('./transportationRoutes');
-const favoritesRoutes = require('./favoritesRoutes');
+const announcementsRoutes = require('./announcementsRoutes');
 
 const router = express.Router();
 
@@ -21,6 +21,7 @@ router.use('/auth', authRoutes);
 router.use('/transportation', transportationRoutes);
 
 // Favorites routes
-router.use('/favorites', favoritesRoutes);
+router.use('/announcements', announcementsRoutes);
 
 module.exports = router;
+

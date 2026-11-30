@@ -1,4 +1,4 @@
-
+﻿
 const express = require('express');
 
 const {
@@ -28,6 +28,9 @@ const {
 
 const authMiddleware = require('../middleware/authMiddleware');
 const authorizeRoles = require('../middleware/authorizeRoles');
+
+const routeOptionsController = require('../controllers/routeOptionsController');
+const routeFaresController = require('../controllers/routeFaresController');
 
 const router = express.Router();
 
@@ -102,4 +105,39 @@ router.post('/routes', authMiddleware, authorizeRoles('admin'), createRoute);
 router.put('/routes/:id', authMiddleware, authorizeRoles('admin'), updateRoute);
 router.delete('/routes/:id', authMiddleware, authorizeRoles('admin'), deactivateRoute);
 
-module.exports = router;
+// Route option endpoints
+router.get('/routes/:id/options', routeOptionsController.getRouteOptions);
+router.post(
+    '/routes/:id/options',
+    authMiddleware,
+    authorizeRoles('admin'),
+    routeOptionsController.createRouteOption
+);
+router.put(
+    '/route-options/:id',
+    authMiddleware,
+    authorizeRoles('admin'),
+    routeOptionsController.updateRouteOption
+);
+router.delete(
+    '/route-options/:id',
+    authMiddleware,
+    authorizeRoles('admin'),
+    routeOptionsController.deactivateRouteOption
+);
+// Route fare inquiry and administration
+router.get('/routes/:id/fares', routeFaresController.getRouteFares);
+router.put(
+    '/route-options/:id/fare',
+    authMiddleware,
+    authorizeRoles('admin'),
+    routeFaresController.saveRouteOptionFare
+);
+router.delete(
+    '/route-options/:id/fare',
+    authMiddleware,
+    authorizeRoles('admin'),
+    routeFaresController.deleteRouteOptionFare
+);module.exports = router;
+
+
