@@ -1,9 +1,10 @@
-﻿
+
 const express = require('express');
 const authRoutes = require('./authRoutes');
 const transportationRoutes = require('./transportationRoutes');
 const announcementsRoutes = require('./announcementsRoutes');
 const staffRoutes = require('./staffRoutes');
+const savedRoutesRoutes = require('./savedRoutesRoutes');
 
 const router = express.Router();
 
@@ -26,5 +27,8 @@ router.use('/announcements', announcementsRoutes);
 
 // Staff and staff-management routes
 router.use('/staff', staffRoutes);
+
+// Authenticated commuter Saved Routes
+router.use('/saved-routes', savedRoutesRoutes);
 
 module.exports = router;

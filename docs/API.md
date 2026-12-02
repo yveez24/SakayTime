@@ -1,4 +1,4 @@
-﻿# SakayTime API Documentation
+# SakayTime API Documentation
 ## Overview
 - **Base URL:** `http://localhost:5000/api`
 - **Backend:** Node.js and Express
@@ -27,7 +27,18 @@ Public registration creates commuter accounts. Staff and admin accounts are mana
 | POST | `/auth/login` | Public | Log in and obtain a token |
 | GET | `/auth/me` | Authenticated | Retrieve current user profile |
 | PUT | `/auth/me` | Authenticated | Update current user profile |
-## 3. Transportation Information
+## 3. Saved Routes
+All Saved Routes endpoints require an authenticated account.
+| Method | Endpoint | Access | Description |
+|---|---|---|---|
+| GET | `/saved-routes` | Authenticated | Retrieve the current commuter's saved routes |
+| POST | `/saved-routes/:routeId` | Authenticated | Save an active route |
+| DELETE | `/saved-routes/:routeId` | Authenticated | Remove a saved route |
+Saved routes are private to each commuter. Duplicate saves are rejected.
+The existing SQLite `favorites` table is retained as the internal storage
+table for this feature; it is not a separate user-facing Favorites feature.
+
+## 4. Transportation Information
 ### Public endpoints
 | Method | Endpoint | Access | Description |
 |---|---|---|---|
@@ -56,7 +67,7 @@ Public registration creates commuter accounts. Staff and admin accounts are mana
 | POST | `/transportation/schedules` | Admin | Create a schedule |
 | PUT | `/transportation/schedules/:id` | Admin | Update a schedule |
 | DELETE | `/transportation/schedules/:id` | Admin | Deactivate a schedule |
-## 4. Route Options and Fares
+## 5. Route Options and Fares
 | Method | Endpoint | Access | Description |
 |---|---|---|---|
 | GET | `/transportation/routes/:id/options` | Public | Retrieve route transport options |
@@ -66,7 +77,7 @@ Public registration creates commuter accounts. Staff and admin accounts are mana
 | GET | `/transportation/routes/:id/fares` | Public | Retrieve route fares |
 | PUT | `/transportation/route-options/:id/fare` | Admin | Save or update a fare |
 | DELETE | `/transportation/route-options/:id/fare` | Admin | Delete a fare |
-## 5. Announcements
+## 6. Announcements
 | Method | Endpoint | Access | Description |
 |---|---|---|---|
 | GET | `/announcements` | Public | Retrieve public announcements |
@@ -74,7 +85,7 @@ Public registration creates commuter accounts. Staff and admin accounts are mana
 | POST | `/announcements` | Admin | Create an announcement |
 | PUT | `/announcements/:id` | Admin | Update an announcement |
 | DELETE | `/announcements/:id` | Admin | Deactivate an announcement |
-## 6. Staff Management
+## 7. Staff Management
 ### Staff endpoints
 | Method | Endpoint | Access | Description |
 |---|---|---|---|
@@ -88,7 +99,7 @@ Public registration creates commuter accounts. Staff and admin accounts are mana
 | POST | `/staff/admin/assignments` | Admin | Assign a route to staff |
 | DELETE | `/staff/admin/assignments/:id` | Admin | Remove a staff assignment |
 | GET | `/staff/admin/trip-updates` | Admin | Retrieve trip updates |
-## 7. HTTP Status Codes
+## 8. HTTP Status Codes
 | Status | Meaning |
 |---|---|
 | 200 | Request successful |
@@ -98,7 +109,7 @@ Public registration creates commuter accounts. Staff and admin accounts are mana
 | 403 | Insufficient role permissions |
 | 404 | Resource or endpoint not found |
 | 500 | Internal server error |
-## 8. Role Authorization Test Results
+## 9. Role Authorization Test Results
 Tests were performed using a separate temporary SQLite database.
 | Account role | Staff endpoints | Admin endpoints |
 |---|---:|---:|
@@ -107,9 +118,9 @@ Tests were performed using a separate temporary SQLite database.
 | Commuter | 403 | 403 |
 **Result: 12 out of 12 authorization checks passed.**
 The temporary test database and server were removed after testing. The original database was not modified.
-## 9. Project Scope
+## 10. Project Scope
 - Public transportation information is accessible without signing in.
 - Staff and administrator operations require the appropriate account role.
 - Supported transportation types include buses and vans.
 - The system does not provide trip booking or online payment.
-- Favorites are not included in the active API route registration.
+- Commuters can save and manage their frequently used routes through authenticated Saved Routes endpoints.
