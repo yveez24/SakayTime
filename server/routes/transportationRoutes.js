@@ -1,4 +1,4 @@
-﻿
+
 const express = require('express');
 
 const {
@@ -138,6 +138,6 @@ router.delete(
     authMiddleware,
     authorizeRoles('admin'),
     routeFaresController.deleteRouteOptionFare
-);module.exports = router;
+);router.post('/routes/:id/fare-quote', routeFaresController.calculateFareQuote);
 
-
+module.exports = router;
