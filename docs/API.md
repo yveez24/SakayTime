@@ -131,3 +131,15 @@ The temporary test database and server were removed after testing. The original 
 - Supported transportation types include buses and vans.
 - The system does not provide trip booking or online payment.
 - Commuters can save and manage their frequently used routes through authenticated Saved Routes endpoints.
+
+| POST | `/transportation/routes/:id/fare-quote` | Public | Calculate passenger fares and discounts |
+
+### Fare Quote
+
+Request JSON: `{ route_option_id: 1, passengers: { regular: 2, senior_citizen: 1, student: 1, pwd: 0 } }`
+
+Passenger quantities must be non-negative integers, and at least one passenger is required. Accepted types: regular, senior_citizen, student, pwd.
+
+Fare formula: `base_fare + (distance_km * rate_per_km)`. Regular passengers receive no discount. Senior citizens, students, and PWD passengers receive a 20% discount.
+
+The response includes passenger breakdown, total discount, and grand total. The route, route option, and fare configuration must be active. Administrators maintain fare configurations.
