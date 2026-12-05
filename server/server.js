@@ -42,6 +42,10 @@ app.use(
     express.static(path.join(projectRoot, 'public', 'assets'))
 );
 
+app.get('/src/index.css', (req, res) => {
+    res.sendFile(path.join(projectRoot, 'src', 'index.css'));
+});
+
 // Main frontend page
 app.get('/', (req, res) => {
     res.sendFile(path.join(projectRoot, 'index.html'));
@@ -96,3 +100,4 @@ async function startServer() {
 }
 
 startServer();
+
