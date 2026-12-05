@@ -9,7 +9,6 @@ const tables = [
     'vehicles',
     'schedules',
     'schedule_days',
-    'staff_route_assignments',
     'trip_updates',
     'announcements',
     'favorites'

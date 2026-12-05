@@ -152,6 +152,14 @@ const login = async (req, res, next) => {
                         );
                     }
 
+                    // Only commuter and admin accounts are supported.
+                    if (!['commuter', 'admin'].includes(user.role)) {
+                        return errorResponse(
+                            res,
+                            'This account role is no longer supported.',
+                            403
+                        );
+                    }
                     // Exclude password hash from returned user data
                     const userData = {
                         id: user.id,

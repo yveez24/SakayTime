@@ -3,7 +3,7 @@ CREATE TABLE IF NOT EXISTS users (
     full_name TEXT NOT NULL,
     email TEXT NOT NULL UNIQUE,
     password_hash TEXT NOT NULL,
-    role TEXT NOT NULL DEFAULT 'commuter'
+    role TEXT NOT NULL DEFAULT 'commuter' CHECK (role IN ('commuter', 'admin'))
 );
 
 CREATE TABLE IF NOT EXISTS towns (
@@ -70,16 +70,6 @@ CREATE TABLE IF NOT EXISTS schedule_days (
     day_of_week TEXT NOT NULL,
     FOREIGN KEY (schedule_id) REFERENCES schedules(id),
     UNIQUE (schedule_id, day_of_week)
-);
-
-CREATE TABLE IF NOT EXISTS staff_route_assignments (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    staff_id INTEGER NOT NULL,
-    route_id INTEGER NOT NULL,
-    assigned_at TEXT DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (staff_id) REFERENCES users(id),
-    FOREIGN KEY (route_id) REFERENCES routes(id),
-    UNIQUE (staff_id, route_id)
 );
 
 CREATE TABLE IF NOT EXISTS trip_updates (
