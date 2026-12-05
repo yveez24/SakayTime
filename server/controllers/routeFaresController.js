@@ -58,9 +58,14 @@ const saveRouteOptionFare = (req, res, next) => {
     const optionId = Number(req.params.id);
     const distanceKm = Number(req.body.distance_km);
     const ratePerKm = Number(req.body.rate_per_km);
-    const baseFare = req.body.base_fare === undefined
-        ? 0
-        : Number(req.body.base_fare);
+    if (
+        req.body.base_fare === undefined ||
+        req.body.base_fare === null ||
+        req.body.base_fare === ''
+    ) {
+        return errorResponse(res, 'Base fare is required.', 400);
+    }
+    const baseFare = Number(req.body.base_fare);
     if (!Number.isInteger(optionId) || optionId <= 0) {
         return errorResponse(res, 'Invalid route option ID.', 400);
     }
