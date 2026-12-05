@@ -3,7 +3,7 @@ const express = require('express');
 const authRoutes = require('./authRoutes');
 const transportationRoutes = require('./transportationRoutes');
 const announcementsRoutes = require('./announcementsRoutes');
-const staffRoutes = require('./staffRoutes');
+const tripUpdatesRoutes = require('./tripUpdatesRoutes');
 const savedRoutesRoutes = require('./savedRoutesRoutes');
 
 const router = express.Router();
@@ -25,8 +25,8 @@ router.use('/transportation', transportationRoutes);
 // Announcements routes
 router.use('/announcements', announcementsRoutes);
 
-// Staff and staff-management routes
-router.use('/staff', staffRoutes);
+// Administrator-managed trip updates
+router.use('/trip-updates', tripUpdatesRoutes);
 
 // Authenticated commuter Saved Routes
 router.use('/saved-routes', savedRoutesRoutes);

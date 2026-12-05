@@ -68,7 +68,6 @@ test('SakayTime API integration suite', async t => {
                 INSERT INTO users (full_name, email, password_hash, role)
                 VALUES
                     ('Test Commuter', 'commuter@test.local', '${passwordHash}', 'commuter'),
-                    ('Test Staff', 'staff@test.local', '${passwordHash}', 'staff'),
                     ('Test Admin', 'admin@test.local', '${passwordHash}', 'admin');
                 INSERT INTO towns (town_name, province)
                 VALUES ('Test Origin', 'Iloilo'), ('Test Destination', 'Iloilo');
@@ -91,8 +90,6 @@ test('SakayTime API integration suite', async t => {
                 VALUES (1, 1, '08:00', '09:00', 'scheduled');
                 INSERT INTO schedule_days (schedule_id, day_of_week)
                 VALUES (1, 'Monday');
-                INSERT INTO staff_route_assignments (staff_id, route_id)
-                VALUES (2, 1);
                 INSERT INTO announcements (
                     title, message, route_id, status, created_by
                 )
@@ -101,7 +98,7 @@ test('SakayTime API integration suite', async t => {
                     'Test service notice',
                     1,
                     'published',
-                    3
+                    2
                 );
                 `
             );
@@ -174,13 +171,6 @@ test('SakayTime API integration suite', async t => {
                 password: PASSWORD
             }
         });
-        const staffLogin = await request('/auth/login', {
-            method: 'POST',
-            body: {
-                email: 'staff@test.local',
-                password: PASSWORD
-            }
-        });
         const adminLogin = await request('/auth/login', {
             method: 'POST',
             body: {
@@ -189,10 +179,8 @@ test('SakayTime API integration suite', async t => {
             }
         });
         assert.equal(commuterLogin.status, 200, 'Commuter login failed: ' + JSON.stringify(commuterLogin.data));
-        assert.equal(staffLogin.status, 200, 'Staff login failed');
         assert.equal(adminLogin.status, 200, 'Admin login failed');
         const commuterToken = commuterLogin.data.data.token;
-        const staffToken = staffLogin.data.data.token;
         const adminToken = adminLogin.data.data.token;
         await t.test('API and database health checks', async () => {
             const api = await request('/test');
@@ -253,22 +241,44 @@ test('SakayTime API integration suite', async t => {
             });
             assert.equal(duplicate.status, 409);
         });
-        await t.test('Role-based access control', async () => {
-            const noToken = await request('/staff/assignments');
-            assert.equal(noToken.status, 401);
-            const commuterDenied = await request('/staff/assignments', {
+        await t.test('Admin-only trip update management', async () => {
+            const unauthorized = await request('/trip-updates');
+            assert.equal(unauthorized.status, 401);
+            const commuterDenied = await request('/trip-updates', {
                 token: commuterToken
             });
             assert.equal(commuterDenied.status, 403);
-            const staffAllowed = await request('/staff/assignments', {
-                token: staffToken
+            const oldStaffEndpoint = await request('/staff/assignments');
+            assert.equal(oldStaffEndpoint.status, 404);
+            const created = await request('/trip-updates', {
+                method: 'POST',
+                token: adminToken,
+                body: {
+                    schedule_id: 1,
+                    status: 'delayed',
+                    message: 'Test delay notice'
+                }
             });
-            assert.equal(staffAllowed.status, 200);
-            const adminAllowed = await request(
-                '/staff/admin/assignments',
-                { token: adminToken }
-            );
-            assert.equal(adminAllowed.status, 200);
+            assert.equal(created.status, 201, JSON.stringify(created.data));
+            assert.equal(created.data.data.status, 'delayed');
+            const listed = await request('/trip-updates', {
+                token: adminToken
+            });
+            assert.equal(listed.status, 200);
+            assert.equal(listed.data.data.length, 1);
+            assert.equal(listed.data.data[0].created_by, 2);
+            const invalidStatus = await request('/trip-updates', {
+                method: 'POST',
+                token: adminToken,
+                body: { schedule_id: 1, status: 'unknown' }
+            });
+            assert.equal(invalidStatus.status, 400);
+            const missingSchedule = await request('/trip-updates', {
+                method: 'POST',
+                token: adminToken,
+                body: { schedule_id: 9999, status: 'on_time' }
+            });
+            assert.equal(missingSchedule.status, 404);
         });
         await t.test('Saved Routes commuter workflow', async () => {
             const unauthorized = await request('/saved-routes');

@@ -4,7 +4,7 @@
 - **Backend:** Node.js and Express
 - **Database:** SQLite3
 - **Authentication:** JSON Web Token (JWT)
-- **Roles:** `commuter`, `staff`, `admin`
+- **Roles:** `commuter`, `admin`
 Protected endpoints require:
 `Authorization: Bearer <token>`
 ## Access Levels
@@ -12,9 +12,8 @@ Protected endpoints require:
 |---|---|
 | Public | No login required |
 | Authenticated | Any authenticated account |
-| Staff | Authenticated staff account only |
 | Admin | Authenticated administrator account only |
-Public registration creates commuter accounts. Staff and admin accounts are managed separately.
+Public registration creates commuter accounts. Administrator accounts are provisioned separately.
 ## 1. API Health
 | Method | Endpoint | Access | Description |
 |---|---|---|---|
@@ -87,27 +86,25 @@ table for this feature; it is not a separate user-facing Favorites feature.
 | POST | `/announcements` | Admin | Create an announcement |
 | PUT | `/announcements/:id` | Admin | Update an announcement |
 | DELETE | `/announcements/:id` | Admin | Deactivate an announcement |
-## 7. Staff Management
-### Staff endpoints
+## 7. Trip Updates
+Trip updates are managed by administrators. Route assignments are not part of the current system scope.
 | Method | Endpoint | Access | Description |
 |---|---|---|---|
-| GET | `/staff/assignments` | Staff | Retrieve assigned routes |
-| GET | `/staff/schedules` | Staff | Retrieve schedules for assigned routes |
-| POST | `/staff/trip-updates` | Staff | Submit a trip status update |
-
+| GET | `/trip-updates` | Admin | Retrieve all trip updates |
+| POST | `/trip-updates` | Admin | Create a trip status update |
+**Create trip update request:**
+```json
+{
+  "schedule_id": 1,
+  "status": "delayed",
+  "message": "Departure is delayed"
+}
+```
 **Accepted trip-update status values:**
 - `on_time` - Vehicle is operating on schedule.
 - `delayed` - Trip departure or arrival is delayed.
 - `cancelled` - Trip has been cancelled.
-
 The `status` field must contain one of these exact values.
-### Administrator endpoints
-| Method | Endpoint | Access | Description |
-|---|---|---|---|
-| GET | `/staff/admin/assignments` | Admin | Retrieve staff assignments |
-| POST | `/staff/admin/assignments` | Admin | Assign a route to staff |
-| DELETE | `/staff/admin/assignments/:id` | Admin | Remove a staff assignment |
-| GET | `/staff/admin/trip-updates` | Admin | Retrieve trip updates |
 ## 8. HTTP Status Codes
 | Status | Meaning |
 |---|---|
@@ -119,17 +116,16 @@ The `status` field must contain one of these exact values.
 | 404 | Resource or endpoint not found |
 | 500 | Internal server error |
 ## 9. Role Authorization Test Results
-Tests were performed using a separate temporary SQLite database.
-| Account role | Staff endpoints | Admin endpoints |
-|---|---:|---:|
-| Staff | 200 | 403 |
-| Admin | 403 | 200 |
-| Commuter | 403 | 403 |
-**Result: 12 out of 12 authorization checks passed.**
-The temporary test database and server were removed after testing. The original database was not modified.
+Tests use a separate temporary SQLite database.
+| Account role | Admin trip-update endpoints |
+|---|---:|
+| Admin | 200 |
+| Commuter | 403 |
+Automated integration tests verify that only Admin accounts can manage trip updates. Unauthenticated requests are rejected.
+The temporary test database and server are removed after testing. The original database is not modified.
 ## 10. Project Scope
 - Public transportation information is accessible without signing in.
-- Staff and administrator operations require the appropriate account role.
+- Administrative management operations require an Admin account.
 - Supported transportation types include buses and vans.
 - The system does not provide trip booking or online payment.
 - Commuters can save and manage their frequently used routes through authenticated Saved Routes endpoints.
