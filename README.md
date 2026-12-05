@@ -2,7 +2,7 @@
 ### A Digital Public Transportation Departure Schedule and Waiting Time Information System for Commuters
 ## About the Project
 SakayTime is a digital public transportation information and schedule management system designed to help commuters access routes, departure schedules, terminals, fare information, and transportation announcements across Iloilo City and Province.
-The system supports buses and vans, with administrative tools for managing transportation records and staff tools for submitting trip updates.
+The system supports buses and vans, with administrative tools for managing transportation records and trip updates.
 ## Technologies Used
 - React, HTML, CSS, JavaScript, esbuild
 - Node.js and Express.js
@@ -29,7 +29,7 @@ See [docs/API.md](docs/API.md).
 - Route, terminal, vehicle, and schedule management
 - Route options and fare information
 - Commuter authentication and profile management
-- Staff assignments and trip updates
+- Admin-managed trip updates
 - Administrator management tools
 SakayTime does not include trip booking or online payment.
 ## Project Status
