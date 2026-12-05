@@ -125,7 +125,13 @@ router.delete(
     authorizeRoles('admin'),
     routeOptionsController.deactivateRouteOption
 );
-// Route fare inquiry and administration
+// Admin-only overview of all active route fare configurations
+router.get(
+    '/admin/fare-configurations',
+    authMiddleware,
+    authorizeRoles('admin'),
+    routeFaresController.getAdminFareConfigurations
+);// Route fare inquiry and administration
 router.get('/routes/:id/fares', routeFaresController.getRouteFares);
 router.put(
     '/route-options/:id/fare',
