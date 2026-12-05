@@ -75,6 +75,8 @@ table for this feature; it is not a separate user-facing Favorites feature.
 | PUT | `/transportation/route-options/:id` | Admin | Update a route option |
 | DELETE | `/transportation/route-options/:id` | Admin | Deactivate a route option |
 | GET | `/transportation/routes/:id/fares` | Public | Retrieve route fares |
+| POST | `/transportation/routes/:id/fare-quote` | Public | Calculate passenger fares and discounts |
+| GET | `/transportation/admin/fare-configurations` | Admin | Retrieve all active route fare configurations, including unconfigured options |
 | PUT | `/transportation/route-options/:id/fare` | Admin | Save or update a fare |
 | DELETE | `/transportation/route-options/:id/fare` | Admin | Delete a fare |
 ## 6. Announcements
@@ -132,7 +134,6 @@ The temporary test database and server were removed after testing. The original 
 - The system does not provide trip booking or online payment.
 - Commuters can save and manage their frequently used routes through authenticated Saved Routes endpoints.
 
-| POST | `/transportation/routes/:id/fare-quote` | Public | Calculate passenger fares and discounts |
 
 ### Fare Quote
 
