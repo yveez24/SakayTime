@@ -143,7 +143,7 @@ const createSchedule = (req, res, next) => {
         return errorResponse(res, 'A valid vehicle ID is required.', 400);
     }
 
-    if (!departure_time || !timePattern.test(departure_time)) {
+    if (typeof departure_time !== 'string' || !timePattern.test(departure_time)) {
         return errorResponse(
             res,
             'A valid departure time in HH:MM format is required.',
@@ -155,7 +155,7 @@ const createSchedule = (req, res, next) => {
         arrival_time !== undefined &&
         arrival_time !== null &&
         arrival_time !== '' &&
-        !timePattern.test(arrival_time)
+        (typeof arrival_time !== 'string' || !timePattern.test(arrival_time))
     ) {
         return errorResponse(
             res,
