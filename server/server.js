@@ -1,4 +1,4 @@
-﻿
+
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
@@ -67,7 +67,6 @@ async function startServer() {
                 '.js': 'jsx',
                 '.jsx': 'jsx'
             },
-            external: ['react', 'react-dom/client']
         });
 
         const frontendBundle = result.outputFiles[0].text;
