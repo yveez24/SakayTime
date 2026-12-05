@@ -48,6 +48,10 @@ const createTripUpdate = (req, res, next) => {
     if (!Number.isInteger(scheduleId) || scheduleId <= 0 || !status) {
         return errorResponse(res, 'A valid schedule_id and status are required.', 400);
     }
+    const allowedStatuses = new Set(['on_time', 'delayed', 'cancelled']);
+    if (!allowedStatuses.has(status)) {
+        return errorResponse(res, 'Status must be on_time, delayed, or cancelled.', 400);
+    }
     if (status.length > 50 || (message && message.length > 1000)) {
         return errorResponse(res, 'Status or message exceeds the allowed length.', 400);
     }

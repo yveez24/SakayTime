@@ -92,6 +92,13 @@ table for this feature; it is not a separate user-facing Favorites feature.
 | GET | `/staff/assignments` | Staff | Retrieve assigned routes |
 | GET | `/staff/schedules` | Staff | Retrieve schedules for assigned routes |
 | POST | `/staff/trip-updates` | Staff | Submit a trip status update |
+
+**Accepted trip-update status values:**
+- `on_time` - Vehicle is operating on schedule.
+- `delayed` - Trip departure or arrival is delayed.
+- `cancelled` - Trip has been cancelled.
+
+The `status` field must contain one of these exact values.
 ### Administrator endpoints
 | Method | Endpoint | Access | Description |
 |---|---|---|---|
