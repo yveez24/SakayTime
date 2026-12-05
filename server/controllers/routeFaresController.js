@@ -54,7 +54,56 @@ const getRouteFares = (req, res, next) => {
         }
     );
 };
-const saveRouteOptionFare = (req, res, next) => {
+const getAdminFareConfigurations = (req, res, next) => {
+    const query = `
+        SELECT
+            r.id AS route_id,
+            r.route_name,
+            r.origin_town_id,
+            origin.town_name AS origin,
+            r.destination_town_id,
+            destination.town_name AS destination,
+            ro.id AS route_option_id,
+            ro.transport_type,
+            ro.estimated_duration,
+            rf.distance_km,
+            rf.rate_per_km,
+            rf.base_fare,
+            rf.updated_at
+        FROM routes r
+        JOIN towns origin ON origin.id = r.origin_town_id
+        JOIN towns destination ON destination.id = r.destination_town_id
+        JOIN route_options ro ON ro.route_id = r.id
+        LEFT JOIN route_fares rf ON rf.route_option_id = ro.id
+        WHERE r.status = 'active'
+          AND ro.status = 'active'
+        ORDER BY r.route_name, ro.transport_type
+    `;
+    db.all(query, [], (error, rows) => {
+        if (error) return next(error);
+        const configurations = rows.map(row => {
+            const configured =
+                row.distance_km !== null &&
+                row.rate_per_km !== null &&
+                row.base_fare !== null;
+            return {
+                ...row,
+                fare_configured: configured,
+                estimated_fare: configured
+                    ? Math.round((
+                        Number(row.base_fare) +
+                        Number(row.distance_km) * Number(row.rate_per_km)
+                    ) * 100) / 100
+                    : null
+            };
+        });
+        return successResponse(
+            res,
+            'Admin fare configurations retrieved successfully.',
+            configurations
+        );
+    });
+};const saveRouteOptionFare = (req, res, next) => {
     const optionId = Number(req.params.id);
     const distanceKm = Number(req.body.distance_km);
     const ratePerKm = Number(req.body.rate_per_km);
@@ -262,6 +311,7 @@ const calculateFareQuote = (req, res, next) => {
 };
 module.exports = {
     getRouteFares,
+    getAdminFareConfigurations,
     calculateFareQuote,
     saveRouteOptionFare,
     deleteRouteOptionFare
