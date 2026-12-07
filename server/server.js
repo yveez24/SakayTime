@@ -46,6 +46,10 @@ app.get('/src/index.css', (req, res) => {
     res.sendFile(path.join(projectRoot, 'src', 'index.css'));
 });
 
+app.get('/src/admin/admin.css', (req, res) => {
+    res.sendFile(path.join(projectRoot, 'src', 'admin', 'admin.css'));
+});
+
 // Main frontend page
 app.get('/', (req, res) => {
     res.sendFile(path.join(projectRoot, 'index.html'));
