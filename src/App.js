@@ -1,95 +1,433 @@
-﻿import React from 'react';
+
+import React, { useEffect, useState } from 'react';
+import STLogo from './components/STLogo.jsx';
+import TransportIllustration from './components/TransportIllustration.jsx';
+import Navigation from './components/Navigation.jsx';
+import CommuterPage from './pages/CommuterPage.jsx';
+import Home from './pages/Home.jsx';
+
+const API_BASE = '/api';
+const TOKEN_KEY = 'sakaytime_token';
+const USER_KEY = 'sakaytime_user';
+
+async function apiRequest(endpoint, options = {}) {
+    const token = localStorage.getItem(TOKEN_KEY);
+
+    const response = await fetch(`${API_BASE}${endpoint}`, {
+        ...options,
+        headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+            ...options.headers
+        }
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || result.success === false) {
+        throw new Error(result.message || 'Something went wrong. Please try again.');
+    }
+
+    return result;
+}
+
 function App() {
-    return React.createElement(
-        'main',
-        {
-            style: {
-                minHeight: '100vh',
-                fontFamily: 'Arial, sans-serif',
-                background: '#f4f7fb',
-                color: '#172b4d'
+    const [user, setUser] = useState(null);
+    const [page, setPage] = useState('home');
+    const [authMode, setAuthMode] = useState('login');
+
+    const [form, setForm] = useState({
+        full_name: '',
+        email: '',
+        password: ''
+    });
+
+    const [loading, setLoading] = useState(false);
+    const [checkingSession, setCheckingSession] = useState(true);
+    const [error, setError] = useState('');
+    const [notice, setNotice] = useState('');
+
+    useEffect(() => {
+        let active = true;
+
+        async function restoreSession() {
+            const token = localStorage.getItem(TOKEN_KEY);
+
+            if (!token) {
+                setCheckingSession(false);
+                return;
             }
-        },
-        React.createElement(
-            'header',
-            {
-                style: {
-                    background: '#123d73',
-                    color: '#ffffff',
-                    padding: '22px 8%'
+
+            try {
+                const result = await apiRequest('/auth/me');
+                const currentUser = result.data.user;
+
+                if (active) {
+                    setUser(currentUser);
+                    localStorage.setItem(USER_KEY, JSON.stringify(currentUser));
                 }
-            },
-            React.createElement('h1', { style: { margin: 0 } }, 'SakayTime'),
-            React.createElement(
-                'p',
-                { style: { marginBottom: 0 } },
-                'Your journey, right on time.'
-            )
-        ),
-        React.createElement(
-            'section',
-            {
-                style: {
-                    maxWidth: '900px',
-                    margin: '70px auto',
-                    padding: '30px 24px',
-                    textAlign: 'center'
+            } catch {
+                localStorage.removeItem(TOKEN_KEY);
+                localStorage.removeItem(USER_KEY);
+            } finally {
+                if (active) setCheckingSession(false);
+            }
+        }
+
+        restoreSession();
+
+        return () => {
+            active = false;
+        };
+    }, []);
+
+    function updateField(event) {
+        setForm(previous => ({
+            ...previous,
+            [event.target.name]: event.target.value
+        }));
+
+        setError('');
+    }
+
+    function switchAuthMode(mode) {
+        setAuthMode(mode);
+        setForm({
+            full_name: '',
+            email: '',
+            password: ''
+        });
+        setError('');
+        setNotice('');
+    }
+
+    async function submitAuth(event) {
+        event.preventDefault();
+
+        setError('');
+        setNotice('');
+
+        if (authMode === 'register' && form.full_name.trim().length < 2) {
+            setError('Please enter your full name.');
+            return;
+        }
+
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
+            setError('Please enter a valid email address.');
+            return;
+        }
+
+        if (form.password.length < (authMode === 'register' ? 8 : 1)) {
+            setError(
+                authMode === 'register'
+                    ? 'Password must be at least 8 characters.'
+                    : 'Please enter your password.'
+            );
+            return;
+        }
+
+        setLoading(true);
+
+        try {
+            const endpoint = authMode === 'register'
+                ? '/auth/register'
+                : '/auth/login';
+
+            const payload = authMode === 'register'
+                ? {
+                    full_name: form.full_name.trim(),
+                    email: form.email.trim(),
+                    password: form.password
                 }
-            },
-            React.createElement(
-                'h2',
-                { style: { fontSize: '36px' } },
-                'Plan your journey around Iloilo.'
-            ),
-            React.createElement(
-                'p',
-                { style: { fontSize: '17px', lineHeight: 1.7 } },
-                'Find public transportation routes, departure schedules, terminals, fare information, and announcements in one place.'
-            ),
-            React.createElement(
-                'div',
-                {
-                    style: {
-                        display: 'grid',
-                        gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-                        gap: '16px',
-                        marginTop: '40px'
-                    }
-                },
-                ...[
-                    ['Routes', 'Explore available transportation routes.'],
-                    ['Schedules', 'Check available departure schedules.'],
-                    ['Fares', 'View transportation fare information.'],
-                    ['Announcements', 'Stay updated with travel information.']
-                ].map(([title, description]) =>
-                    React.createElement(
-                        'article',
-                        {
-                            key: title,
-                            style: {
-                                background: '#ffffff',
-                                padding: '24px',
-                                borderRadius: '12px',
-                                boxShadow: '0 3px 12px rgba(0,0,0,0.06)'
-                            }
-                        },
-                        React.createElement('h3', null, title),
-                        React.createElement('p', null, description)
-                    )
-                )
-            )
-        ),
-        React.createElement(
-            'footer',
-            {
-                style: {
-                    textAlign: 'center',
-                    padding: '24px',
-                    color: '#64748b'
-                }
-            },
-            'SakayTime | Public Transportation Information System'
-        )
+                : {
+                    email: form.email.trim(),
+                    password: form.password
+                };
+
+            const result = await apiRequest(endpoint, {
+                method: 'POST',
+                body: JSON.stringify(payload)
+            });
+
+            const {
+                user: authenticatedUser,
+                token
+            } = result.data;
+
+            if (!authenticatedUser || !token) {
+                throw new Error(
+                    'The server returned an incomplete authentication response.'
+                );
+            }
+
+            localStorage.setItem(TOKEN_KEY, token);
+            localStorage.setItem(USER_KEY, JSON.stringify(authenticatedUser));
+
+            setUser(authenticatedUser);
+            setPage('home');
+            setForm({
+                full_name: '',
+                email: '',
+                password: ''
+            });
+
+            setNotice(result.message || 'Welcome to SakayTime!');
+        } catch (requestError) {
+            setError(requestError.message);
+        } finally {
+            setLoading(false);
+        }
+    }
+
+    function continueAsGuest() {
+        setUser(null);
+        setPage('home');
+        setError('');
+        setNotice('You are browsing SakayTime as a guest.');
+    }
+
+    function logout() {
+        localStorage.removeItem(TOKEN_KEY);
+        localStorage.removeItem(USER_KEY);
+
+        setUser(null);
+        setPage('home');
+        setAuthMode('login');
+        setNotice('You have been logged out.');
+        setError('');
+    }
+
+    function openLogin() {
+        setPage('login');
+        switchAuthMode('login');
+    }
+
+    function openRegister() {
+        setPage('login');
+        switchAuthMode('register');
+    }
+
+    // Session loading
+    if (checkingSession) {
+        return (
+            <main className="app-loading">
+                <div className="loading-mark">S</div>
+                <p>Preparing your SakayTime experience...</p>
+            </main>
+        );
+    }
+
+    // Admin account handling
+    if (user?.role === 'admin') {
+        return (
+            <main className="app-loading">
+                <section className="auth-message">
+                    <STLogo />
+                    <h1>Admin account detected</h1>
+                    <p>
+                        The Admin workspace is maintained separately
+                        from the commuter interface.
+                    </p>
+                    <button
+                        className="button button-primary"
+                        onClick={logout}
+                    >
+                        Log out
+                    </button>
+                </section>
+            </main>
+        );
+    }
+
+    // Login and registration
+    if (!user && page === 'login') {
+        return (
+            <main className="auth-page">
+                <section className="auth-brand-panel">
+                    <div className="brand-lockup">
+                        <STLogo />
+                        <span>SakayTime</span>
+                    </div>
+
+                    <div className="auth-brand-copy">
+                        <span className="eyebrow">
+                            YOUR JOURNEY, RIGHT ON TIME
+                        </span>
+
+                        <h1>Travel around Aklan with confidence.</h1>
+
+                        <p>
+                            Find the transportation information you need
+                            before you begin your journey.
+                        </p>                        <TransportIllustration />
+
+                    </div>
+
+                    <div className="auth-brand-footer">
+                        Public Transportation Information System
+                    </div>
+                </section>
+
+                <section className="auth-form-panel">
+                    <div className="auth-form-wrap">
+                        <div className="auth-mobile-brand">
+                            <STLogo />
+                            <strong>SakayTime</strong>
+                        </div>
+
+                        <span className="eyebrow">
+                            {authMode === 'login'
+                                ? 'WELCOME BACK'
+                                : 'GET STARTED'}
+                        </span>
+
+                        <h2>
+                            {authMode === 'login'
+                                ? 'Sign in to your account'
+                                : 'Create your account'}
+                        </h2>
+
+                        <p className="auth-description">
+                            {authMode === 'login'
+                                ? 'Enter your details to continue.'
+                                : 'Join SakayTime and make your trips easier to plan.'}
+                        </p>
+
+                        {notice && (
+                            <div className="notice-message">{notice}</div>
+                        )}
+
+                        {error && (
+                            <div className="error-message" role="alert">
+                                {error}
+                            </div>
+                        )}
+
+                        <form onSubmit={submitAuth}>
+                            {authMode === 'register' && (
+                                <label className="form-field">
+                                    <span>Full name</span>
+                                    <input
+                                        name="full_name"
+                                        type="text"
+                                        autoComplete="name"
+                                        placeholder="Enter your full name"
+                                        value={form.full_name}
+                                        onChange={updateField}
+                                        required
+                                    />
+                                </label>
+                            )}
+
+                            <label className="form-field">
+                                <span>Email address</span>
+                                <input
+                                    name="email"
+                                    type="email"
+                                    autoComplete="email"
+                                    placeholder="you@example.com"
+                                    value={form.email}
+                                    onChange={updateField}
+                                    required
+                                />
+                            </label>
+
+                            <label className="form-field">
+                                <span>Password</span>
+                                <input
+                                    name="password"
+                                    type="password"
+                                    autoComplete={
+                                        authMode === 'login'
+                                            ? 'current-password'
+                                            : 'new-password'
+                                    }
+                                    placeholder="Enter your password"
+                                    value={form.password}
+                                    onChange={updateField}
+                                    minLength={
+                                        authMode === 'register' ? 8 : undefined
+                                    }
+                                    required
+                                />
+                            </label>
+
+                            <button
+                                className="button button-primary auth-submit"
+                                type="submit"
+                                disabled={loading}
+                            >
+                                {loading
+                                    ? 'Please wait...'
+                                    : authMode === 'login'
+                                        ? 'Sign in'
+                                        : 'Create account'}
+                            </button>
+                        </form>
+
+                        <p className="auth-switch">
+                            {authMode === 'login'
+                                ? "Don't have an account?"
+                                : 'Already have an account?'}
+                            {' '}
+                            <button
+                                type="button"
+                                className="text-button"
+                                onClick={() => switchAuthMode(
+                                    authMode === 'login'
+                                        ? 'register'
+                                        : 'login'
+                                )}
+                            >
+                                {authMode === 'login'
+                                    ? 'Create an account'
+                                    : 'Sign in'}
+                            </button>
+                        </p>
+
+                        <button
+                            type="button"
+                            className="guest-button"
+                            onClick={continueAsGuest}
+                        >
+                            Continue as guest
+                        </button>
+                    </div>
+                </section>
+            </main>
+        );
+    }
+
+    // Commuter profile
+    if (user && page === 'profile') {
+        return (
+            <CommuterPage
+                user={user}
+                onHome={() => setPage('home')}
+                onLogout={logout}
+            />
+        );
+    }
+
+    // New homepage
+    return (
+        <>
+            {notice && (
+                <div className="notice-message" role="status">
+                    {notice}
+                </div>
+            )}
+
+            <Home
+                user={user}
+                onHome={() => setPage('home')}
+                onLogin={openLogin}
+                onRegister={openRegister}
+                onProfile={() => setPage('profile')}
+                onLogout={logout}
+            />
+        </>
     );
 }
+
 export default App;
