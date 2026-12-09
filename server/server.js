@@ -60,6 +60,9 @@ async function startServer() {
             entryPoints: [path.join(projectRoot, 'src/index.js')],
             bundle: true,
             write: false,
+            outdir: path.join(projectRoot, 'dist'),
+            entryNames: '[name]',
+            assetNames: 'assets/[name]',
             format: 'esm',
             platform: 'browser',
             target: ['es2020'],
@@ -69,13 +72,31 @@ async function startServer() {
             },
         });
 
-        const frontendBundle = result.outputFiles[0].text;
+        const frontendBundle = result.outputFiles.find(file =>
+            file.path.endsWith('.js')
+        )?.text;
 
-        // Serve compiled frontend
+        const stylesheetBundle = result.outputFiles.find(file =>
+            file.path.endsWith('.css')
+        )?.text;
+
+        if (!frontendBundle) {
+            throw new Error('Frontend JavaScript bundle was not generated.');
+        }
+
+        // Serve compiled frontend JavaScript
         app.get('/app.js', (req, res) => {
             res.type('application/javascript');
             res.send(frontendBundle);
         });
+
+        // Serve compiled frontend CSS when present
+        if (stylesheetBundle) {
+            app.get('/app.css', (req, res) => {
+                res.type('text/css');
+                res.send(stylesheetBundle);
+            });
+        }
 
         // Error handling must come after all application routes
         const notFoundMiddleware = require('./middleware/notFoundMiddleware');
@@ -99,4 +120,3 @@ async function startServer() {
 }
 
 startServer();
-
