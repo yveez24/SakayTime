@@ -1530,3 +1530,466 @@ body,
     line-height: 1.6;
     max-width: 750px;
 }
+
+/* =========================================
+   SAKAYTIME - FARE INQUIRY
+   Temporary Approved UI
+========================================= */
+
+.fare-page {
+  min-height: 100vh;
+  padding: 36px 24px 56px;
+  background: #eaf3fc;
+  color: #183b63;
+}
+
+.fare-page-heading {
+  max-width: 900px;
+  margin: 0 auto 26px;
+  text-align: center;
+}
+
+.fare-page-heading > span {
+  display: block;
+  margin-bottom: 8px;
+  color: #3979bd;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+.fare-page-heading h1 {
+  margin: 0;
+  color: #16385f;
+  font-size: clamp(28px, 4vw, 38px);
+  font-weight: 800;
+}
+
+.fare-page-heading p {
+  margin: 9px 0 0;
+  color: #60758d;
+  font-size: 14px;
+}
+
+.fare-main-card {
+  width: 100%;
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 30px;
+  background: #ffffff;
+  border: 1px solid #e0eaf4;
+  border-radius: 20px;
+  box-shadow: 0 12px 35px rgba(35, 77, 120, 0.08);
+}
+
+/* Section headings */
+
+.fare-section-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.fare-section-heading h2 {
+  margin: 0;
+  color: #183b63;
+  font-size: 19px;
+  font-weight: 750;
+}
+
+.fare-section-heading p {
+  margin: 5px 0 0;
+  color: #71849a;
+  font-size: 13px;
+}
+
+.fare-section-number {
+  display: none;
+}
+
+/* Origin and destination */
+
+.fare-location-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin-bottom: 18px;
+}
+
+.fare-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.fare-field > span {
+  color: #526a84;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+.fare-field select {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 14px;
+  color: #244768;
+  background: #ffffff;
+  border: 1px solid #d8e4f0;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.fare-field select:focus {
+  border-color: #397fc2;
+  box-shadow: 0 0 0 3px rgba(57, 127, 194, 0.12);
+}
+
+.fare-field select:disabled {
+  color: #93a2b2;
+  background: #f5f8fb;
+  cursor: not-allowed;
+}
+
+.fare-route-name {
+  margin: 0 0 16px;
+  color: #3979bd;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.fare-transport-field {
+  max-width: 100%;
+  margin-bottom: 18px;
+}
+
+/* Travel information */
+
+.fare-trip-info {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 16px 0;
+  padding: 16px;
+  background: #f4f8fc;
+  border: 1px solid #e4edf6;
+  border-radius: 12px;
+}
+
+.fare-trip-info > div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fare-trip-info span {
+  color: #71849a;
+  font-size: 12px;
+}
+
+.fare-trip-info strong {
+  color: #244768;
+  font-size: 14px;
+}
+
+.fare-divider {
+  height: 1px;
+  margin: 26px 0;
+  background: #e5edf5;
+}
+
+/* Passenger cards */
+
+.fare-main-card > .fare-passenger-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  padding: 20px;
+  background: #ffffff;
+  border: 1px solid #dce7f2;
+  border-radius: 15px;
+  box-shadow: 0 4px 14px rgba(35, 77, 120, 0.04);
+}
+
+.fare-passenger-description {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.fare-passenger-description strong {
+  color: #183b63;
+  font-size: 15px;
+}
+
+.fare-passenger-description span {
+  color: #71849a;
+  font-size: 12px;
+}
+
+/* Quantity controls */
+
+.fare-quantity-control {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.fare-quantity-label {
+  color: #647990;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.fare-quantity-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+
+.fare-quantity-actions button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  color: #286baa;
+  background: #eaf2fa;
+  border: none;
+  border-radius: 50%;
+  font-size: 20px;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.2s;
+}
+
+.fare-quantity-actions button:hover:not(:disabled) {
+  background: #d9eafb;
+  transform: scale(1.05);
+}
+
+.fare-quantity-actions button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.fare-quantity-actions input {
+  width: 48px;
+  padding: 5px 2px;
+  color: #183b63;
+  background: transparent;
+  border: none;
+  outline: none;
+  font-size: 24px;
+  font-weight: 800;
+  text-align: center;
+}
+
+/* Discount category */
+
+.fare-discount-card > .fare-field {
+  width: 100%;
+}
+
+/* Calculate button */
+
+.fare-calculate-button {
+  display: block;
+  width: 100%;
+  min-height: 50px;
+  margin-top: 24px;
+  padding: 13px 20px;
+  color: #ffffff;
+  background: #1769b1;
+  border: none;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.2s;
+}
+
+.fare-calculate-button:hover:not(:disabled) {
+  background: #125a9a;
+  transform: translateY(-1px);
+}
+
+.fare-calculate-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Fare summary */
+
+.fare-summary {
+  margin-top: 24px;
+  padding: 22px;
+  background: #f6f9fd;
+  border: 1px solid #dce7f2;
+  border-radius: 14px;
+}
+
+.fare-summary-trip {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin: 18px 0;
+  padding: 16px;
+  background: #ffffff;
+  border: 1px solid #e3ebf4;
+  border-radius: 10px;
+}
+
+.fare-summary-trip span {
+  color: #71849a;
+  font-size: 12px;
+}
+
+.fare-summary-trip strong {
+  color: #183b63;
+  font-size: 16px;
+}
+
+.fare-summary-passengers {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.fare-summary-passengers > strong {
+  color: #183b63;
+  font-size: 14px;
+}
+
+.fare-breakdown-row,
+.fare-summary-discount,
+.fare-grand-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.fare-breakdown-row {
+  padding: 12px 0;
+  border-bottom: 1px solid #e5edf5;
+}
+
+.fare-breakdown-row > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.fare-breakdown-row strong {
+  color: #244768;
+  font-size: 13px;
+}
+
+.fare-breakdown-row span {
+  color: #71849a;
+  font-size: 12px;
+}
+
+.fare-summary-discount {
+  padding: 15px 0;
+  color: #477b5c;
+  font-size: 13px;
+}
+
+.fare-grand-total {
+  margin-top: 8px;
+  padding: 17px;
+  color: #ffffff;
+  background: #1769b1;
+  border-radius: 10px;
+}
+
+.fare-grand-total span {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.fare-grand-total strong {
+  font-size: 20px;
+}
+
+/* Messages and note */
+
+.fare-error {
+  margin-top: 16px;
+  padding: 12px 15px;
+  color: #a83232;
+  background: #fff1f1;
+  border: 1px solid #f3d2d2;
+  border-radius: 9px;
+  font-size: 13px;
+}
+
+.fare-disclaimer {
+  margin: 20px 0 0;
+  color: #8191a3;
+  font-size: 12px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+/* Responsive */
+
+@media (min-width: 650px) {
+  .fare-main-card {
+    padding: 34px;
+  }
+
+  .fare-main-card > .fare-passenger-card {
+    display: inline-flex;
+    vertical-align: top;
+    width: calc(50% - 8px);
+    min-height: 230px;
+  }
+
+  .fare-main-card > .fare-passenger-card + .fare-passenger-card {
+    margin-left: 16px;
+  }
+}
+
+@media (max-width: 649px) {
+  .fare-page {
+    padding: 25px 14px 40px;
+  }
+
+  .fare-main-card {
+    padding: 20px 15px;
+    border-radius: 15px;
+  }
+
+  .fare-location-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .fare-main-card > .fare-passenger-card {
+    margin-bottom: 14px;
+  }
+
+  .fare-trip-info {
+    grid-template-columns: 1fr;
+  }
+
+  .fare-grand-total strong {
+    font-size: 17px;
+  }
+}

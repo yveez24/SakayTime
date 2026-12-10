@@ -1,4 +1,3 @@
-﻿
 import React from 'react';
 import STLogo from '../components/STLogo.jsx';
 import Navigation from '../components/Navigation.jsx';
@@ -10,7 +9,11 @@ export default function Home({
     onLogin,
     onRegister,
     onProfile,
-    onLogout
+    onLogout,
+    onRoutes,
+    onTerminals,
+    onFare,
+    onVehicles
 }) {
     const services = [
         {
@@ -54,6 +57,10 @@ export default function Home({
                     onRegister={onRegister}
                     onProfile={onProfile}
                     onLogout={onLogout}
+                    onRoutes={onRoutes}
+                    onTerminals={onTerminals}
+                    onFare={onFare}
+                    onVehicles={onVehicles}
                 />
             </header>
 
