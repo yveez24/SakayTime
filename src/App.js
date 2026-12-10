@@ -5,7 +5,10 @@ import TransportIllustration from './components/TransportIllustration.jsx';
 import Navigation from './components/Navigation.jsx';
 import CommuterPage from './pages/CommuterPage.jsx';
 import Home from './pages/Home.jsx';
-
+import Routes from './pages/Routes.jsx';
+import Fare from './pages/Fare.jsx';
+import Terminal from './pages/Terminal.jsx';
+import Vehicle from './pages/Vehicle.jsx';
 const API_BASE = '/api';
 const TOKEN_KEY = 'sakaytime_token';
 const USER_KEY = 'sakaytime_user';
@@ -408,6 +411,34 @@ function App() {
             />
         );
     }
+    // Transportation information pages
+    if (page === 'routes') {
+        return <main className="content-page">
+            <button className="button button-outline" onClick={() => setPage('home')}>â† Home</button>
+            <Routes />
+        </main>;
+    }
+
+    if (page === 'terminals') {
+        return <main className="content-page">
+            <button className="button button-outline" onClick={() => setPage('home')}>â† Home</button>
+            <Terminal />
+        </main>;
+    }
+
+    if (page === 'fares') {
+        return <main className="content-page">
+            <button className="button button-outline" onClick={() => setPage('home')}>â† Home</button>
+            <Fare />
+        </main>;
+    }
+
+    if (page === 'vehicles') {
+        return <main className="content-page">
+            <button className="button button-outline" onClick={() => setPage('home')}>â† Home</button>
+            <Vehicle />
+        </main>;
+    }
 
     // New homepage
     return (
@@ -425,6 +456,10 @@ function App() {
                 onRegister={openRegister}
                 onProfile={() => setPage('profile')}
                 onLogout={logout}
+                onRoutes={() => setPage('routes')}
+                onTerminals={() => setPage('terminals')}
+                onFare={() => setPage('fares')}
+                onVehicles={() => setPage('vehicles')}
             />
         </>
     );

@@ -1,4 +1,3 @@
-﻿
 import React from 'react';
 
 export default function Navigation({
@@ -7,30 +6,67 @@ export default function Navigation({
     onLogin,
     onRegister,
     onProfile,
-    onLogout
+    onLogout,
+    onRoutes,
+    onTerminals,
+    onFare,
+    onVehicles
 }) {
     return (
         <nav className="header-actions" aria-label="Main navigation">
-            <a href="#home" className="nav-link active" onClick={onHome}>Home</a>
-            <a href="#routes" className="nav-link">Routes</a>
-            <a href="#terminals" className="nav-link">Terminals</a>
-            <a href="#fares" className="nav-link">Fare Inquiry</a>
+            <a href="#home" className="nav-link active" onClick={onHome}>
+                Home
+            </a>
+
+            <a href="#routes" className="nav-link" onClick={onRoutes}>
+                Routes
+            </a>
+
+            <a href="#terminals" className="nav-link" onClick={onTerminals}>
+                Terminals
+            </a>
+
+            <a href="#vehicles" className="nav-link" onClick={onVehicles}>
+                Vehicles
+            </a>
+
+            <a href="#fares" className="nav-link" onClick={onFare}>
+                Fare Inquiry
+            </a>
 
             {user ? (
                 <>
-                    <button type="button" className="button button-outline" onClick={onProfile}>
+                    <button
+                        type="button"
+                        className="button button-outline"
+                        onClick={onProfile}
+                    >
                         My account
                     </button>
-                    <button type="button" className="button button-primary" onClick={onLogout}>
+
+                    <button
+                        type="button"
+                        className="button button-primary"
+                        onClick={onLogout}
+                    >
                         Log out
                     </button>
                 </>
             ) : (
                 <>
-                    <button type="button" className="button button-primary" onClick={onLogin}>
+                    <button
+                        type="button"
+                        className="button button-primary"
+                        onClick={onLogin}
+                    >
                         Sign in
                     </button>
-                    <button type="button" className="button button-outline" onClick={onRegister}>
+
+                    <button
+                        type="button"
+                        className="button button-outline"
+                        onClick={onRegister}
+                    >
                         Register
                     </button>
                 </>
