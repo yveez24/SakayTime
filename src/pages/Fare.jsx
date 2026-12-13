@@ -1,3 +1,4 @@
+
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
 const API_URL = "/api/transportation";
@@ -28,6 +29,7 @@ async function parseJsonSafe(response) {
 
 function normalizeQuantity(value) {
   if (value === "" || value === null || value === undefined) return 0;
+
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : NaN;
 }
@@ -75,6 +77,8 @@ function QuantityControl({ label, value, onChange, id }) {
 
 export default function Fare() {
   const [routes, setRoutes] = useState([]);
+  const [towns, setTowns] = useState([]);
+
   const [selectedOrigin, setSelectedOrigin] = useState("");
   const [selectedDestination, setSelectedDestination] = useState("");
   const [selectedRouteId, setSelectedRouteId] = useState("");
@@ -88,50 +92,54 @@ export default function Fare() {
 
   const [fareResult, setFareResult] = useState(null);
   const [loadingRoutes, setLoadingRoutes] = useState(true);
+  const [loadingTowns, setLoadingTowns] = useState(true);
   const [loadingOptions, setLoadingOptions] = useState(false);
   const [calculating, setCalculating] = useState(false);
   const [error, setError] = useState("");
 
   const quoteControllerRef = useRef(null);
 
-  const origins = useMemo(
-    () => [...new Set(routes.map((route) => route.origin).filter(Boolean))],
-    [routes]
+  // All 17 Aklan municipalities, independent of configured routes.
+  const aklanTowns = useMemo(
+    () =>
+      towns
+        .filter(
+          (town) =>
+            town.province?.trim().toLowerCase() === "aklan" &&
+            town.town_name
+        )
+        .map((town) => town.town_name)
+        .sort((a, b) => a.localeCompare(b)),
+    [towns]
   );
 
-  const destinations = useMemo(
-    () =>
-      [
-        ...new Set(
-          routes
-            .filter((route) => route.origin === selectedOrigin)
-            .map((route) => route.destination)
-            .filter(Boolean)
-        ),
-      ],
-    [routes, selectedOrigin]
-  );
+  const origins = aklanTowns;
+  const destinations = aklanTowns;
 
   const selectedRoute = useMemo(
-    () => routes.find((route) => String(route.id) === String(selectedRouteId)),
+    () =>
+      routes.find(
+        (route) => String(route.id) === String(selectedRouteId)
+      ),
     [routes, selectedRouteId]
   );
 
   const selectedOption = useMemo(
     () =>
       fareOptions.find(
-        (option) => String(option.route_option_id) === String(selectedOptionId)
+        (option) =>
+          String(option.route_option_id) === String(selectedOptionId)
       ),
     [fareOptions, selectedOptionId]
   );
 
+  // Load active transportation routes.
   useEffect(() => {
     const controller = new AbortController();
 
     async function loadRoutes() {
       try {
         setLoadingRoutes(true);
-        setError("");
 
         const response = await fetch(`${API_URL}/routes`, {
           signal: controller.signal,
@@ -163,43 +171,111 @@ export default function Fare() {
     };
   }, []);
 
+  // Load all municipalities from the existing towns endpoint.
   useEffect(() => {
-    quoteControllerRef.current?.abort();
+    const controller = new AbortController();
 
-    if (!selectedRouteId) {
-      setFareOptions([]);
-      setSelectedOptionId("");
-      setFareResult(null);
-      setLoadingOptions(false);
-      return;
+    async function loadTowns() {
+      try {
+        setLoadingTowns(true);
+
+        const response = await fetch(`${API_URL}/towns`, {
+          signal: controller.signal,
+        });
+
+        const result = await parseJsonSafe(response);
+
+        if (!response.ok || result?.success === false) {
+          throw new Error(
+            result?.message || "Unable to load municipalities."
+          );
+        }
+
+        setTowns(Array.isArray(result?.data) ? result.data : []);
+      } catch (err) {
+        if (err.name !== "AbortError") {
+          setError(err.message || "Unable to load municipalities.");
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoadingTowns(false);
+        }
+      }
     }
 
+    loadTowns();
+
+    return () => controller.abort();
+  }, []);
+
+  // Load fare options for every matching route.
+  // This allows Bus and Van to appear for the same town pair.
+  useEffect(() => {
     const controller = new AbortController();
+
+    quoteControllerRef.current?.abort();
+
+    setFareOptions([]);
+    setSelectedOptionId("");
+    setSelectedRouteId("");
+    setFareResult(null);
+
+    if (!selectedOrigin || !selectedDestination) {
+      setLoadingOptions(false);
+      setError("");
+      return () => controller.abort();
+    }
 
     async function loadFareOptions() {
       try {
         setLoadingOptions(true);
         setError("");
-        setFareOptions([]);
-        setSelectedOptionId("");
-        setFareResult(null);
 
-        const response = await fetch(
-          `${API_URL}/routes/${encodeURIComponent(selectedRouteId)}/fares`,
-          { signal: controller.signal }
+        const matchingRoutes = routes.filter(
+          (route) =>
+            route.origin === selectedOrigin &&
+            route.destination === selectedDestination
         );
 
-        const result = await parseJsonSafe(response);
-
-        if (!response.ok || result?.success === false) {
-          throw new Error(result?.message || "Unable to load fare options.");
+        if (!matchingRoutes.length) {
+          setError("No fare available for this route.");
+          return;
         }
 
-        const options = Array.isArray(result?.data) ? result.data : [];
+        const responses = await Promise.all(
+          matchingRoutes.map(async (route) => {
+            const response = await fetch(
+              `${API_URL}/routes/${encodeURIComponent(route.id)}/fares`,
+              { signal: controller.signal }
+            );
+
+            const result = await parseJsonSafe(response);
+
+            if (!response.ok || result?.success === false) {
+              throw new Error(
+                result?.message || "Unable to load fare options."
+              );
+            }
+
+            const options = Array.isArray(result?.data) ? result.data : [];
+
+            return options.map((option) => ({
+              ...option,
+              route_id: route.id,
+              route_name: route.route_name,
+              estimated_duration:
+                option.estimated_duration || route.estimated_duration,
+            }));
+          })
+        );
+
+        if (controller.signal.aborted) return;
+
+        const options = responses.flat();
         setFareOptions(options);
 
-        if (!options.length) {
-          setError("No active transport options are available for this route.");
+        if (!options.some((option) => option.fare_configured)) {
+          setError("No fare available for this route.");
         }
       } catch (err) {
         if (err.name !== "AbortError") {
@@ -215,7 +291,7 @@ export default function Fare() {
     loadFareOptions();
 
     return () => controller.abort();
-  }, [selectedRouteId]);
+  }, [routes, selectedOrigin, selectedDestination]);
 
   function clearResult() {
     quoteControllerRef.current?.abort();
@@ -229,18 +305,27 @@ export default function Fare() {
     setSelectedOrigin(value);
     setSelectedDestination("");
     setSelectedRouteId("");
+    setSelectedOptionId("");
+    setFareOptions([]);
   }
 
   function handleDestinationChange(value) {
     clearResult();
     setSelectedDestination(value);
+    setSelectedRouteId("");
+    setSelectedOptionId("");
+    setFareOptions([]);
+  }
 
-    const matchingRoute = routes.find(
-      (route) =>
-        route.origin === selectedOrigin && route.destination === value
+  function handleTransportChange(value) {
+    clearResult();
+    setSelectedOptionId(value);
+
+    const option = fareOptions.find(
+      (item) => String(item.route_option_id) === String(value)
     );
 
-    setSelectedRouteId(matchingRoute ? String(matchingRoute.id) : "");
+    setSelectedRouteId(option ? String(option.route_id) : "");
   }
 
   function formatCurrency(value) {
@@ -252,7 +337,14 @@ export default function Fare() {
 
   async function calculateFare() {
     if (!selectedRouteId || !selectedOptionId) {
-      setError("Please select your origin, destination, and transport type.");
+      setError(
+        "Please select your origin, destination, and transport type."
+      );
+      return;
+    }
+
+    if (!selectedOption?.fare_configured) {
+      setError("No fare available for this route.");
       return;
     }
 
@@ -287,7 +379,7 @@ export default function Fare() {
     };
 
     if (discountType && discQty > 0) {
-      passengers[discountType] = discQty;
+      passengers[discountType] += discQty;
     }
 
     quoteControllerRef.current?.abort();
@@ -343,185 +435,214 @@ export default function Fare() {
       </header>
 
       <section className="commuter-fare-card fare-main-card">
-        <div className="fare-section-heading">
-          <span className="fare-section-number">01</span>
-          <div>
-            <h2>Trip Details</h2>
-            <p>Select your starting point and destination.</p>
-          </div>
-        </div>
+        <div className="fare-layout-grid">
+          <section className="fare-panel fare-trip-panel">
+            <div className="fare-section-heading">
+              <span className="fare-section-number">01</span>
+              <div>
+                <h2>Trip Details</h2>
+                <p>Select your starting point and destination.</p>
+              </div>
+            </div>
 
-        <div className="fare-location-grid">
-          <label className="fare-field" htmlFor="fare-origin">
-            <span>Origin</span>
-            <select
-              id="fare-origin"
-              value={selectedOrigin}
-              disabled={loadingRoutes}
-              onChange={(event) => handleOriginChange(event.target.value)}
+            <div className="fare-location-grid">
+              <label className="fare-field" htmlFor="fare-origin">
+                <span>Origin</span>
+                <select
+                  id="fare-origin"
+                  value={selectedOrigin}
+                  disabled={loadingTowns || loadingRoutes}
+                  onChange={(event) =>
+                    handleOriginChange(event.target.value)
+                  }
+                >
+                  <option value="">
+                    {loadingTowns ? "Loading municipalities..." : "Select origin"}
+                  </option>
+                  {origins.map((origin) => (
+                    <option key={origin} value={origin}>
+                      {origin}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="fare-field" htmlFor="fare-destination">
+                <span>Destination</span>
+                <select
+                  id="fare-destination"
+                  value={selectedDestination}
+                  disabled={!selectedOrigin || loadingTowns}
+                  onChange={(event) =>
+                    handleDestinationChange(event.target.value)
+                  }
+                >
+                  <option value="">Select destination</option>
+                  {destinations.map((destination) => (
+                    <option key={destination} value={destination}>
+                      {destination}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+
+            {selectedRoute && (
+              <p className="fare-route-name">
+                {selectedRoute.route_name}
+              </p>
+            )}
+
+            <label
+              className="fare-field fare-transport-field"
+              htmlFor="fare-transport"
             >
-              <option value="">
-                {loadingRoutes ? "Loading locations..." : "Select origin"}
-              </option>
-              {origins.map((origin) => (
-                <option key={origin} value={origin}>
-                  {origin}
+              <span>Transport Type</span>
+              <select
+                id="fare-transport"
+                value={selectedOptionId}
+                disabled={
+                  !selectedDestination ||
+                  loadingOptions ||
+                  !fareOptions.length
+                }
+                onChange={(event) =>
+                  handleTransportChange(event.target.value)
+                }
+              >
+                <option value="">
+                  {loadingOptions
+                    ? "Loading options..."
+                    : "Select Bus or Van"}
                 </option>
-              ))}
-            </select>
-          </label>
 
-          <label className="fare-field" htmlFor="fare-destination">
-            <span>Destination</span>
-            <select
-              id="fare-destination"
-              value={selectedDestination}
-              disabled={!selectedOrigin}
-              onChange={(event) =>
-                handleDestinationChange(event.target.value)
+                {fareOptions.map((option) => (
+                  <option
+                    key={option.route_option_id}
+                    value={option.route_option_id}
+                    disabled={!option.fare_configured}
+                  >
+                    {option.transport_type}
+                    {!option.fare_configured
+                      ? " (Fare unavailable)"
+                      : ""}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            {selectedOption?.fare_configured && (
+              <div className="commuter-fare-trip-info fare-trip-info">
+                <div>
+                  <span>Travel Distance</span>
+                  <strong>{selectedOption.distance_km} km</strong>
+                </div>
+                <div>
+                  <span>Estimated Travel Time</span>
+                  <strong>
+                    {selectedOption.estimated_duration || "Not available"}
+                  </strong>
+                </div>
+              </div>
+            )}
+          </section>
+
+          <section className="fare-panel fare-passenger-panel">
+            <div className="fare-section-heading">
+              <span className="fare-section-number">02</span>
+              <div>
+                <h2>Passenger Details</h2>
+                <p>Enter the number of passengers for your trip.</p>
+              </div>
+            </div>
+
+            <div className="fare-passenger-card">
+              <div className="fare-passenger-description">
+                <strong>Regular Passenger</strong>
+                <span>Standard fare</span>
+              </div>
+
+              <QuantityControl
+                id="regular-quantity"
+                label="Regular passenger quantity"
+                value={regularQuantity}
+                onChange={(value) => {
+                  clearResult();
+                  setRegularQuantity(value);
+                }}
+              />
+            </div>
+
+            <div className="fare-passenger-card fare-discount-card">
+              <div className="fare-passenger-description">
+                <strong>Additional Passengers</strong>
+                <span>
+                  Discount applies to eligible passenger categories.
+                </span>
+              </div>
+
+              <label className="fare-field" htmlFor="discount-type">
+                <span>Passenger Category</span>
+                <select
+                  id="discount-type"
+                  value={discountType}
+                  onChange={(event) => {
+                    clearResult();
+                    setDiscountType(event.target.value);
+                    if (!event.target.value) setDiscountQuantity(0);
+                  }}
+                >
+                  <option value="">Select passenger type</option>
+                  {DISCOUNT_TYPES.map((type) => (
+                    <option key={type.key} value={type.key}>
+                      {type.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <QuantityControl
+                id="discount-quantity"
+                label="Discounted passenger quantity"
+                value={discountQuantity}
+                onChange={(value) => {
+                  clearResult();
+                  setDiscountQuantity(value);
+                }}
+              />
+            </div>
+
+            <button
+              className="commuter-primary-button fare-calculate-button"
+              type="button"
+              onClick={calculateFare}
+              disabled={
+                calculating ||
+                loadingRoutes ||
+                loadingTowns ||
+                loadingOptions ||
+                !selectedOption?.fare_configured
               }
             >
-              <option value="">Select destination</option>
-              {destinations.map((destination) => (
-                <option key={destination} value={destination}>
-                  {destination}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
+              {calculating ? "Calculating Fare..." : "Calculate Fare"}
+            </button>
 
-        {selectedRoute && (
-          <p className="fare-route-name">{selectedRoute.route_name}</p>
-        )}
-
-        <label className="fare-field fare-transport-field" htmlFor="fare-transport">
-          <span>Transport Type</span>
-          <select
-            id="fare-transport"
-            value={selectedOptionId}
-            disabled={!selectedRouteId || loadingOptions}
-            onChange={(event) => {
-              clearResult();
-              setSelectedOptionId(event.target.value);
-            }}
-          >
-            <option value="">
-              {loadingOptions ? "Loading options..." : "Select Bus or Van"}
-            </option>
-            {fareOptions.map((option) => (
-              <option
-                key={option.route_option_id}
-                value={option.route_option_id}
-                disabled={!option.fare_configured}
+            {error && (
+              <p
+                className="commuter-fare-result fare-error"
+                role="alert"
               >
-                {option.transport_type}
-                {!option.fare_configured ? " (Fare unavailable)" : ""}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        {selectedOption?.fare_configured && (
-          <div className="commuter-fare-trip-info fare-trip-info">
-            <div>
-              <span>Travel Distance</span>
-              <strong>{selectedOption.distance_km} km</strong>
-            </div>
-            <div>
-              <span>Estimated Travel Time</span>
-              <strong>
-                {selectedOption.estimated_duration || "Not available"}
-              </strong>
-            </div>
-          </div>
-        )}
-
-        <div className="fare-divider" />
-
-        <div className="fare-section-heading">
-          <span className="fare-section-number">02</span>
-          <div>
-            <h2>Passenger Details</h2>
-            <p>Enter the number of passengers for your trip.</p>
-          </div>
+                {error}
+              </p>
+            )}
+          </section>
         </div>
-
-        <div className="fare-passenger-card">
-          <div className="fare-passenger-description">
-            <strong>Regular Passenger</strong>
-            <span>Standard fare</span>
-          </div>
-          <QuantityControl
-            id="regular-quantity"
-            label="Regular passenger quantity"
-            value={regularQuantity}
-            onChange={(value) => {
-              clearResult();
-              setRegularQuantity(value);
-            }}
-          />
-        </div>
-
-        <div className="fare-passenger-card fare-discount-card">
-          <div className="fare-passenger-description">
-            <strong>Discounted Passenger</strong>
-            <span>20% discount</span>
-          </div>
-
-          <label className="fare-field" htmlFor="discount-type">
-            <span>Passenger Category</span>
-            <select
-              id="discount-type"
-              value={discountType}
-              onChange={(event) => {
-                clearResult();
-                setDiscountType(event.target.value);
-                if (!event.target.value) setDiscountQuantity(0);
-              }}
-            >
-              <option value="">Select passenger type</option>
-              {DISCOUNT_TYPES.map((type) => (
-                <option key={type.key} value={type.key}>
-                  {type.label}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <QuantityControl
-            id="discount-quantity"
-            label="Discounted passenger quantity"
-            value={discountQuantity}
-            onChange={(value) => {
-              clearResult();
-              setDiscountQuantity(value);
-            }}
-          />
-        </div>
-
-        <button
-          className="commuter-primary-button fare-calculate-button"
-          type="button"
-          onClick={calculateFare}
-          disabled={
-            calculating ||
-            loadingRoutes ||
-            loadingOptions ||
-            !selectedOption?.fare_configured
-          }
-        >
-          {calculating ? "Calculating Fare..." : "Calculate Fare"}
-        </button>
-
-        {error && (
-          <p className="commuter-fare-result fare-error" role="alert">
-            {error}
-          </p>
-        )}
 
         {fareResult && (
-          <section className="commuter-fare-result fare-summary" aria-live="polite">
+          <section
+            className="commuter-fare-result fare-summary"
+            aria-live="polite"
+          >
             <div className="fare-section-heading">
               <span className="fare-section-number">03</span>
               <div>
@@ -551,7 +672,8 @@ export default function Fare() {
                     <div>
                       <strong>{label}</strong>
                       <span>
-                        {item.quantity} × {formatCurrency(item.fare_per_passenger)}
+                        {item.quantity} ×{" "}
+                        {formatCurrency(item.fare_per_passenger)}
                       </span>
                     </div>
                     <strong>{formatCurrency(item.subtotal)}</strong>
@@ -562,12 +684,16 @@ export default function Fare() {
 
             <div className="fare-summary-discount">
               <span>Total Discount</span>
-              <strong>{formatCurrency(fareResult.total_discount)}</strong>
+              <strong>
+                {formatCurrency(fareResult.total_discount)}
+              </strong>
             </div>
 
             <div className="fare-grand-total">
               <span>Estimated Total Fare</span>
-              <strong>{formatCurrency(fareResult.grand_total)}</strong>
+              <strong>
+                {formatCurrency(fareResult.grand_total)}
+              </strong>
             </div>
           </section>
         )}

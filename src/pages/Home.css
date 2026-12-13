@@ -1,4 +1,4 @@
-﻿.home-clean {
+.home-clean {
     min-height: 100vh;
     width: 100%;
     background: #f3f7fc;
@@ -546,3 +546,13 @@
         transition: none;
     }
 }
+/* ===== DESIGN B: homepage appearance ===== */
+.home-clean .hc-header{background:#0f2a4d;border:0}
+.hc-header .hc-brand,.home-clean .hc-header .nav-link{color:#fff}
+.home-clean .hc-hero{width:100%;padding:72px max(32px,calc((100% - 1240px)/2));background:linear-gradient(125deg,#0b3d80,#1478dc)}
+.hc-hero-copy h1,.hc-hero-copy h1 span,.hc-hero-copy>p,.hc-hero-copy .hc-eyebrow{color:#fff}
+.hc-hero-copy h1 span{color:#ffd166}
+.hc-actions .hc-primary{background:#ffd166;border-color:#ffd166;color:#0f2a4d}
+.hc-steps{border:0}
+.home-clean .hc-header .nav-link:hover{color:#ffd166}
+.hc-actions .hc-primary:hover{background:#ffc43d}

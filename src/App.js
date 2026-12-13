@@ -1,5 +1,6 @@
 
 import React, { useEffect, useState } from 'react';
+import AdminDashboard from './admin/AdminDashboard.jsx';
 import STLogo from './components/STLogo.jsx';
 import TransportIllustration from './components/TransportIllustration.jsx';
 import Navigation from './components/Navigation.jsx';
@@ -8,6 +9,10 @@ import Home from './pages/Home.jsx';
 import Routes from './pages/Routes.jsx';
 import Fare from './pages/Fare.jsx';
 import Terminal from './pages/Terminal.jsx';
+import Schedules from './pages/Schedules.jsx';
+import Announcements from './pages/Announcements.jsx';
+import Vehicles from './pages/Vehicles.jsx';
+
 const API_BASE = '/api';
 const TOKEN_KEY = 'sakaytime_token';
 const USER_KEY = 'sakaytime_user';
@@ -221,24 +226,7 @@ function App() {
 
     // Admin account handling
     if (user?.role === 'admin') {
-        return (
-            <main className="app-loading">
-                <section className="auth-message">
-                    <STLogo />
-                    <h1>Admin account detected</h1>
-                    <p>
-                        The Admin workspace is maintained separately
-                        from the commuter interface.
-                    </p>
-                    <button
-                        className="button button-primary"
-                        onClick={logout}
-                    >
-                        Log out
-                    </button>
-                </section>
-            </main>
-        );
+        return <AdminDashboard onLogout={logout} />;
     }
 
     // Login and registration
@@ -256,13 +244,14 @@ function App() {
                             YOUR JOURNEY, RIGHT ON TIME
                         </span>
 
-                        <h1>Travel around Aklan with confidence.</h1>
+                        <h1>Travel around Iloilo with confidence.</h1>
 
                         <p>
                             Find the transportation information you need
                             before you begin your journey.
-                        </p>                        <TransportIllustration />
+                        </p>
 
+                        <TransportIllustration />
                     </div>
 
                     <div className="auth-brand-footer">
@@ -410,29 +399,65 @@ function App() {
             />
         );
     }
+
     // Transportation information pages
     if (page === 'routes') {
-        return <main className="content-page">
-            <button className="button button-outline" onClick={() => setPage('home')}>â† Home</button>
-            <Routes />
-        </main>;
+        return (
+            <main className="content-page">
+                <button
+                    className="button button-outline"
+                    onClick={() => setPage('home')}
+                >
+                    ← Home
+                </button>
+                <Routes />
+            </main>
+        );
     }
 
     if (page === 'terminals') {
-        return <main className="content-page">
-            <button className="button button-outline" onClick={() => setPage('home')}>â† Home</button>
-            <Terminal />
-        </main>;
+        return (
+            <main className="content-page">
+                <button
+                    className="button button-outline"
+                    onClick={() => setPage('home')}
+                >
+                    ← Home
+                </button>
+                <Terminal />
+            </main>
+        );
     }
 
     if (page === 'fares') {
-        return <main className="content-page">
-            <button className="button button-outline" onClick={() => setPage('home')}>â† Home</button>
-            <Fare />
-        </main>;
+        return (
+            <main className="content-page">
+                <button
+                    className="button button-outline"
+                    onClick={() => setPage('home')}
+                >
+                    ← Home
+                </button>
+                <Fare />
+            </main>
+        );
     }
 
-    // New homepage
+    // Commuter schedules
+    if (page === 'vehicles') {
+        return <Vehicles onHome={() => setPage('home')} />;
+    }
+
+    if (page === 'schedules') {
+        return <Schedules onHome={() => setPage('home')} />;
+    }
+
+    // Published announcements
+    if (page === 'announcements') {
+        return <Announcements onHome={() => setPage('home')} />;
+    }
+
+    // Homepage
     return (
         <>
             {notice && (
@@ -450,7 +475,10 @@ function App() {
                 onLogout={logout}
                 onRoutes={() => setPage('routes')}
                 onTerminals={() => setPage('terminals')}
+                onVehicles={() => setPage('vehicles')}
                 onFare={() => setPage('fares')}
+                onSchedules={() => setPage('schedules')}
+                onAnnouncements={() => setPage('announcements')}
             />
         </>
     );

@@ -1,3 +1,4 @@
+
 import React from 'react';
 import STLogo from '../components/STLogo.jsx';
 import Navigation from '../components/Navigation.jsx';
@@ -13,32 +14,45 @@ export default function Home({
     onRoutes,
     onTerminals,
     onFare,
-    onVehicles
+    onVehicles,
+    onSchedules,
+    onAnnouncements
 }) {
     const services = [
         {
             number: '01',
             title: 'Routes',
             description: 'Browse available bus and passenger van routes.',
-            link: '#routes'
+            link: '#routes',
+            action: onRoutes
         },
         {
             number: '02',
             title: 'Terminals',
             description: 'Find transportation terminal information.',
-            link: '#terminals'
+            link: '#terminals',
+            action: onTerminals
         },
         {
             number: '03',
             title: 'Fare Inquiry',
             description: 'Check fare information for your journey.',
-            link: '#fares'
+            link: '#fares',
+            action: onFare
         },
         {
             number: '04',
+            title: 'Schedules',
+            description: 'Check departure times and operating days.',
+            link: '#schedules',
+            action: onSchedules
+        },
+        {
+            number: '05',
             title: 'Announcements',
-            description: 'Read transportation-related updates.',
-            link: '#announcements'
+            description: 'Read the latest transportation updates.',
+            link: '#announcements',
+            action: onAnnouncements
         }
     ];
 
@@ -61,6 +75,8 @@ export default function Home({
                     onTerminals={onTerminals}
                     onFare={onFare}
                     onVehicles={onVehicles}
+                    onSchedules={onSchedules}
+                    onAnnouncements={onAnnouncements}
                 />
             </header>
 
@@ -163,13 +179,21 @@ export default function Home({
                             href={service.link}
                             className="hc-service-card"
                             key={service.number}
+                            onClick={(event) => {
+                                if (service.action) {
+                                    event.preventDefault();
+                                    service.action();
+                                }
+                            }}
                         >
                             <span className="hc-service-number">
                                 {service.number}
                             </span>
                             <h3>{service.title}</h3>
                             <p>{service.description}</p>
-                            <span className="hc-service-link">Explore →</span>
+                            <span className="hc-service-link">
+                                Explore →
+                            </span>
                         </a>
                     ))}
                 </div>

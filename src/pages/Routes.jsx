@@ -1,6 +1,8 @@
+
 import React, { useEffect, useRef, useState } from "react";
 
 const API_URL = "/api/transportation";
+const TOKEN_KEY = "sakaytime_token";
 
 async function fetchApiData(url, signal) {
     const response = await fetch(url, {
@@ -41,6 +43,11 @@ export default function Routes() {
     const [detailsLoading, setDetailsLoading] = useState(null);
     const [detailsErrors, setDetailsErrors] = useState({});
 
+    const [savedRouteIds, setSavedRouteIds] = useState(new Set());
+    const [savedRoutesLoading, setSavedRoutesLoading] = useState(true);
+    const [savingRouteId, setSavingRouteId] = useState(null);
+    const [savedRoutesError, setSavedRoutesError] = useState("");
+
     const detailsControllerRef = useRef(null);
 
     async function loadRoutes(signal) {
@@ -66,15 +73,107 @@ export default function Routes() {
         }
     }
 
+    async function loadSavedRoutes() {
+        const token = localStorage.getItem(TOKEN_KEY);
+
+        if (!token) {
+            setSavedRouteIds(new Set());
+            setSavedRoutesLoading(false);
+            return;
+        }
+
+        setSavedRoutesLoading(true);
+        setSavedRoutesError("");
+
+        try {
+            const response = await fetch("/api/saved-routes", {
+                headers: {
+                    Accept: "application/json",
+                    Authorization: `Bearer ${token}`,
+                },
+            });
+
+            const result = await response.json().catch(() => null);
+
+            if (!response.ok || result?.success === false) {
+                throw new Error(result?.message || "Unable to load saved routes.");
+            }
+
+            const saved = Array.isArray(result?.data) ? result.data : [];
+
+            setSavedRouteIds(
+                new Set(saved.map((item) => Number(item.route_id)))
+            );
+        } catch (err) {
+            setSavedRoutesError(err?.message || "Unable to load saved routes.");
+        } finally {
+            setSavedRoutesLoading(false);
+        }
+    }
+
     useEffect(() => {
         const controller = new AbortController();
+
         loadRoutes(controller.signal);
+        loadSavedRoutes();
 
         return () => {
             controller.abort();
             detailsControllerRef.current?.abort();
         };
     }, []);
+
+    async function handleToggleSavedRoute(routeId) {
+        const token = localStorage.getItem(TOKEN_KEY);
+
+        if (!token) {
+            setSavedRoutesError("Please sign in as a commuter to save routes.");
+            return;
+        }
+
+        const isSaved = savedRouteIds.has(Number(routeId));
+
+        setSavingRouteId(routeId);
+        setSavedRoutesError("");
+
+        try {
+            const response = await fetch(
+                `/api/saved-routes/${encodeURIComponent(routeId)}`,
+                {
+                    method: isSaved ? "DELETE" : "POST",
+                    headers: {
+                        Accept: "application/json",
+                        Authorization: `Bearer ${token}`,
+                    },
+                }
+            );
+
+            const result = await response.json().catch(() => null);
+
+            if (!response.ok || result?.success === false) {
+                throw new Error(
+                    result?.message ||
+                    (isSaved ? "Unable to remove saved route." : "Unable to save route.")
+                );
+            }
+
+            setSavedRouteIds((previous) => {
+                const updated = new Set(previous);
+
+                if (isSaved) {
+                    updated.delete(Number(routeId));
+                } else {
+                    updated.add(Number(routeId));
+                }
+
+                return updated;
+            });
+        } catch (err) {
+            setSavedRoutesError(err?.message || "Unable to update saved route.");
+        } finally {
+            setSavingRouteId(null);
+        }
+    }
 
     async function fetchRouteDetails(routeId) {
         if (!routeId) return;
@@ -169,6 +268,10 @@ export default function Routes() {
                     </div>
                 )}
 
+                {savedRoutesError && (
+                    <p role="alert">{savedRoutesError}</p>
+                )}
+
                 {!loading && !error && routes.length === 0 && (
                     <p className="commuter-data-empty">
                         No routes are currently available.
@@ -177,9 +280,11 @@ export default function Routes() {
 
                 {!loading && !error && routes.length > 0 && (
                     <div>
-                        <p>
-                            Total available routes: {routes.length}
-                        </p>
+                        <p>Total available routes: {routes.length}</p>
+
+                        {savedRoutesLoading && (
+                            <p role="status">Checking saved routes...</p>
+                        )}
 
                         <ol>
                             {routes.map((route, index) => {
@@ -187,6 +292,8 @@ export default function Routes() {
                                 const options = getTransportOptions(route);
                                 const details = routeDetails[routeId];
                                 const isExpanded = expandedRouteId === routeId;
+                                const isSaved = savedRouteIds.has(Number(routeId));
+                                const isSaving = savingRouteId === routeId;
 
                                 const transportTypes = options
                                     .map((option) => option.transport_type)
@@ -219,13 +326,27 @@ export default function Routes() {
                                         </p>
 
                                         {routeId && (
-                                            <button
-                                                type="button"
-                                                onClick={() => handleViewDetails(routeId)}
-                                                aria-expanded={isExpanded}
-                                            >
-                                                {isExpanded ? "Hide Stops" : "View Stops"}
-                                            </button>
+                                            <>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleViewDetails(routeId)}
+                                                    aria-expanded={isExpanded}
+                                                >
+                                                    {isExpanded ? "Hide Stops" : "View Stops"}
+                                                </button>
+
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleToggleSavedRoute(routeId)}
+                                                    disabled={isSaving || savedRoutesLoading}
+                                                >
+                                                    {isSaving
+                                                        ? "Updating..."
+                                                        : isSaved
+                                                            ? "Remove Saved Route"
+                                                            : "Save Route"}
+                                                </button>
+                                            </>
                                         )}
 
                                         {isExpanded && (
