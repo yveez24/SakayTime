@@ -210,3 +210,120 @@
   .admin-toolbar { align-items: stretch; }
   .admin-search-box { width: 100%; }
 }
+
+/* SakayTime: Responsive route form modal */
+.admin-modal.admin-form-modal {
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+
+.admin-modal-backdrop {
+  padding: 16px;
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+
+.admin-form-modal textarea {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+@media (max-width: 600px) {
+  .admin-form-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+/* Compact route stop controls */
+.admin-form-modal strong {
+  font-size: 13px;
+}
+
+.admin-form-modal label {
+  font-size: 12px;
+}
+
+.admin-form-modal select,
+.admin-form-modal input,
+.admin-form-modal textarea {
+  font-size: 13px;
+}
+
+.admin-form-modal select option {
+  font-size: 13px;
+}
+
+.admin-form-modal .admin-form-row span {
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.admin-form-modal .admin-form-row button {
+  font-size: 11px;
+  padding: 6px 9px;
+}
+
+
+/* Single-line ordered terminal stops */
+.admin-route-stop-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 8px;
+  margin-top: 5px;
+  border: 1px solid #e5eaf1;
+  border-radius: 7px;
+}
+
+.admin-route-stop-row span {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+}
+
+.admin-route-stop-row button {
+  flex-shrink: 0;
+  padding: 5px 8px;
+  font-size: 11px;
+}
+
+
+/* Compact operating days in Schedule Management */
+.schedule-days-row {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.schedule-days-row label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin: 0;
+  padding: 7px 3px;
+  border: 1px solid var(--admin-border);
+  border-radius: 6px;
+  background: #fff;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.schedule-days-row input[type="checkbox"] {
+  width: 13px;
+  height: 13px;
+  margin: 0;
+  padding: 0;
+  flex-shrink: 0;
+}
+
+@media (max-width: 600px) {
+  .schedule-days-row {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

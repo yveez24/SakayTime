@@ -1,4 +1,4 @@
-﻿
+
 const db = require('../config/database');
 const { successResponse, errorResponse } = require('../utils/response');
 
@@ -819,7 +819,7 @@ const createTown = (req, res, next) => {
     }
 
     const cleanTownName = town_name.trim();
-    const cleanProvince = province?.trim() || 'Iloilo';
+    const cleanProvince = province?.trim() || 'Aklan';
 
     const query = `
         INSERT INTO towns (town_name, province)
@@ -866,7 +866,7 @@ const updateTown = (req, res, next) => {
     }
 
     const cleanTownName = town_name.trim();
-    const cleanProvince = province?.trim() || 'Iloilo';
+    const cleanProvince = province?.trim() || 'Aklan';
 
     const query = `
         UPDATE towns
