@@ -327,3 +327,31 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
+
+/* Stat cards have no icon, so use one column (was squeezed into 44px) */
+.admin-stat-card { grid-template-columns: 1fr; }
+
+/* Plain Refresh and Save buttons */
+.admin-page-header > button,
+.admin-toolbar > button,
+.admin-table button.primary {
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: #4777e6;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+.admin-table button:disabled { opacity: .6; cursor: wait; }
+
+/* Fare Configuration heading and inputs */
+.admin-page-header h2 { margin: 0 0 6px; font-size: 24px; }
+.admin-table input {
+  width: 100%;
+  min-width: 80px;
+  height: 34px;
+  padding: 0 8px;
+  border: 1px solid var(--admin-border);
+  border-radius: 7px;
+}

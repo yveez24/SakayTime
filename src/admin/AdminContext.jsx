@@ -2,23 +2,13 @@ import React from 'react';
 
 const initialUsers = [];
 
-const initialVehicles = [
-  { id: 1, name: 'BUS-08', type: 'Bus', route: 'Iloilo → Passi', plate: 'KAB 1208', capacity: 40, status: 'Active' },
-  { id: 2, name: 'BUS-09', type: 'Bus', route: 'Iloilo → Oton', plate: 'KAB 2209', capacity: 40, status: 'Active' },
-  { id: 3, name: 'VAN-11', type: 'Van', route: 'Iloilo → Miagao', plate: 'KAB 1111', capacity: 18, status: 'Maintenance' },
-];
-
-const initialBookings = [];
-
-const initialCancelled = [];
+const initialVehicles = [];
 
 const AdminContext = React.createContext(null);
 
 export function AdminProvider({ children }) {
   const [users, setUsers] = React.useState(initialUsers);
   const [vehicles, setVehicles] = React.useState(initialVehicles);
-  const [bookings, setBookings] = React.useState(initialBookings);
-  const [cancelled, setCancelled] = React.useState(initialCancelled);
   const [notification, setNotification] = React.useState('');
   const [modal, setModal] = React.useState(null);
 
@@ -30,7 +20,7 @@ export function AdminProvider({ children }) {
   const confirmDelete = (message, onConfirm) => setModal({ message, onConfirm });
 
   const value = {
-    users, setUsers, vehicles, setVehicles, bookings, setBookings, cancelled, setCancelled,
+    users, setUsers, vehicles, setVehicles,
     notification, notify, modal, setModal, confirmDelete,
   };
 

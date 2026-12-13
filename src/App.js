@@ -1,4 +1,4 @@
-﻿
+
 import React, { useEffect, useState } from 'react';
 import AdminDashboard from './admin/AdminDashboard.jsx';
 import STLogo from './components/STLogo.jsx';
@@ -11,6 +11,7 @@ import Fare from './pages/Fare.jsx';
 import Terminal from './pages/Terminal.jsx';
 import Schedules from './pages/Schedules.jsx';
 import Announcements from './pages/Announcements.jsx';
+import Vehicles from './pages/Vehicles.jsx';
 
 const API_BASE = '/api';
 const TOKEN_KEY = 'sakaytime_token';
@@ -443,6 +444,10 @@ function App() {
     }
 
     // Commuter schedules
+    if (page === 'vehicles') {
+        return <Vehicles onHome={() => setPage('home')} />;
+    }
+
     if (page === 'schedules') {
         return <Schedules onHome={() => setPage('home')} />;
     }
@@ -470,6 +475,7 @@ function App() {
                 onLogout={logout}
                 onRoutes={() => setPage('routes')}
                 onTerminals={() => setPage('terminals')}
+                onVehicles={() => setPage('vehicles')}
                 onFare={() => setPage('fares')}
                 onSchedules={() => setPage('schedules')}
                 onAnnouncements={() => setPage('announcements')}
